@@ -1,5 +1,9 @@
 # Changelog
 
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com).
+
 ## Unreleased
 
 - Support ghostel as terminal backend.
@@ -9,7 +13,7 @@
 - Remove obsolete `docker-run-default-args` (use `docker-image-run-default-args`).
 - Fix `docker image rm` transient keys to match the bare-letter convention (`f`, `n`).
 
-## 2.5.0 (2026-01-26)
+## [2.5.0] - 2026-01-26
 
 - Switch to terminal backend selector.
 - Support eat as terminal backend.
@@ -18,7 +22,7 @@
 - Add support for `docker history`.
 - Fix docker compose project detection.
 
-## 2.4.0 (2025-10-28)
+## [2.4.0] - 2025-10-28
 
 - Bump requirements to Emacs 28.1 because of transient.
 - Add option to disable docker-show-status in remote buffers.
@@ -30,11 +34,11 @@
 - Update default docker compose command.
 - Replace ElDev with Eask.
 
-## 2.3.1 (2023-11-10)
+## [2.3.1] - 2023-11-10
 
 - Fix empty listings bug.
 
-## 2.3.0 (2023-11-10)
+## [2.3.0] - 2023-11-10
 
 - Add support for contexts.
 - Add `--link` option to docker-image-run.
@@ -46,7 +50,7 @@
 - Fix `docker-volume-dired` bug with newlines.
 - Remove docker-tramp dependency.
 
-## 2.2.0 (2022-06-27)
+## [2.2.0] - 2022-06-27
 
 - Add `--profile` flag to docker-compose.
 - Add option to hide docker messages.
@@ -54,18 +58,18 @@
 - Improve documentation.
 - Various bugfixes.
 
-## 2.1.2 (2021-02-22)
+## [2.1.2] - 2021-02-22
 
 - Fix vterm byte-compile issues.
 - Prettify changelog.
 
-## 2.1.1 (2021-02-22)
+## [2.1.1] - 2021-02-22
 
 - Fix forgotten function renames from previous refactorings.
 - Allow docker inspect to be used on multiple items.
 - Improve docstrings.
 
-## 2.1.0 (2021-02-21)
+## [2.1.0] - 2021-02-21
 
 - Fix cyclic dependencies issues.
 - Refactor buffer generation functions.
@@ -73,7 +77,7 @@
 - Make `docker-run-default-args` obsolete.
 - Fix typos & various bugfixes.
 
-## 2.0.0 (2021-02-16)
+## [2.0.0] - 2021-02-16
 
 - Run commands asynchronously.
 - Add ability to choose which columns are displayed and in which order.
@@ -84,7 +88,7 @@
 - Remove deprecated `docker-machine`.
 - Various bugfixes.
 
-## 1.4.0 (2020-09-14)
+## [1.4.0] - 2020-09-14
 
 - Add colors to various listings.
 - docker:
@@ -105,7 +109,7 @@
 - Various interface tweaks / better completion.
 - Various bugfixes (windows, broken API/keybindings).
 
-## 1.3.0 (2019-04-07)
+## [1.3.0] - 2019-04-07
 
 - Support podman.
 - Add ability to choose shell in `docker-container-shell`.
@@ -113,16 +117,16 @@
 - Make `shell` and `eshell` work with multi-hop tramp.
 - Add `--parallel` flag for "docker-compose build".
 
-## 1.2.0 (2018-10-24)
+## [1.2.0] - 2018-10-24
 
 - Add docker-container-attach.
 - Use better keybinding for docker-compose exec.
 
-## 1.1.1 (2018-10-03)
+## [1.1.1] - 2018-10-03
 
 - Fix docker-compose restart binding.
 
-## 1.1.0 (2018-09-25)
+## [1.1.0] - 2018-09-25
 
 - Add docker-compose exec.
 - Add docker-compose down.
@@ -130,7 +134,7 @@
 - Add separate docker-compose action for all services.
 - Add tail option to docker-compose logs.
 
-## 1.0.0 (2018-09-14)
+## [1.0.0] - 2018-09-14
 
 - Support `docker-compose`.
 - Configurable listings.
@@ -139,13 +143,13 @@
 - Add default sort key for machine, networks and volumes.
 - Various improvements.
 
-## 0.7.0 (2018-07-02)
+## [0.7.0] - 2018-07-02
 
 - Improve navigation.
 - Singularize resources like in docker.
 - Refactor code.
 
-## 0.6.0 (2018-05-24)
+## [0.6.0] - 2018-05-24
 
 - Improve documentation.
 - Use lexical binding.
@@ -154,7 +158,7 @@
 - Add flag to toggle if docker command will run as root.
 - Customize which shell to use when entering containers.
 
-## 0.5.3 (2017-11-21)
+## [0.5.3] - 2017-11-21
 
 - Add changelog.
 - Handle JSON errors.
@@ -165,16 +169,16 @@
 - Various bugfixes.
 - Update documentation.
 
-## 0.5.2 (2016-10-31)
+## [0.5.2] - 2016-10-31
 
 - Fix `docker-images` unable to remove "repo:<none>" images.
 - Add `docker-machine-create`.
 
-## 0.5.1 (2016-10-18)
+## [0.5.1] - 2016-10-18
 
 - Improve `docker-machine-env` parsing.
 
-## 0.5.0 (2016-10-18)
+## [0.5.0] - 2016-10-18
 
 - Show all containers by default.
 - Add missing variable customization types.
@@ -188,7 +192,7 @@
 - Add docker cp support.
 - Various bugfixes.
 
-## 0.4.0 (2016-10-18)
+## [0.4.0] - 2016-10-18
 
 - Preserve marks when refreshing.
 - Replace `tabulated-list-extensions` by `tablist`.
@@ -196,14 +200,14 @@
 - Implement `docker-inspect`.
 - Improve documentation.
 
-## 0.3.1 (2016-04-08)
+## [0.3.1] - 2016-04-08
 
 - Bugfixes for `docker-rmi`.
 - Add flag to sync time between host & containers.
 - Add "web ports" flag to `docker-run`.
 - Add docker-machine.el.
 
-## 0.3.0 (2016-04-03)
+## [0.3.0] - 2016-04-03
 
 - Select current row if selection is empty.
 - Specify command from popup.
@@ -212,12 +216,12 @@
 - Add volumes switch on docker rm.
 - Improve documentation.
 
-## 0.2.0 (2015-11-26)
+## [0.2.0] - 2015-11-26
 
 - Add `docker-volume` support.
 - Refactor documentation.
 
-## 0.1.0 (2015-10-01)
+## [0.1.0] - 2015-10-01
 
 - Fix `docker-unpause` bindings & documentation.
 - Add `-d` flag for `docker-run-popup`.
