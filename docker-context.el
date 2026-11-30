@@ -57,22 +57,25 @@ and FLIP is a boolean to specify the sort order."
                        (const :tag "Descending" t))))
 
 (defcustom docker-context-columns
-  '((:name "Name" :width 40 :template "{{ json .Name }}" :sort nil :format nil)
-    (:name "Description" :width 40 :template "{{ json .Description }}" :sort nil :format nil)
-    (:name "Endpoint" :width 40 :template "{{ json .DockerEndpoint }}" :sort nil :format nil))
+  '((:name "Name" :width nil :template "{{ json .Name }}" :sort nil :format nil)
+    (:name "Description" :width nil :template "{{ json .Description }}" :sort nil :format nil)
+    (:name "Endpoint" :width nil :template "{{ json .DockerEndpoint }}" :sort nil :format nil))
   "Column specification for docker contexts.
 
-The order of entries defines the displayed column order.  Template is the Go
-template passed to `docker-context-ls' to create the column data; it should
-return a string delimited with double quotes.  Sort function is a binary
-predicate returning non-nil when the first argument sorts before the second.
-Format function transforms the displayed value from string to string."
+The order of entries defines the displayed column order.  Width is a number of
+characters, or nil to fit the contents.  Template is the Go template passed to
+`docker-context-ls' to create the column data; it should return a string
+delimited with double quotes.  Sort function is a binary predicate returning
+non-nil when the first argument sorts before the second.  Format function
+transforms the displayed value from string to string."
   :group 'docker-context
   :set 'docker-utils-columns-setter
   :get 'docker-utils-columns-getter
   :type '(repeat (list :tag "Column"
                        (string :tag "Name")
-                       (integer :tag "Width")
+                       (choice :tag "Width"
+                               (const :tag "Fit contents" nil)
+                               (integer :tag "Fixed"))
                        (string :tag "Template")
                        (sexp :tag "Sort function")
                        (sexp :tag "Format function"))))
@@ -185,7 +188,7 @@ exist: `docker-context-ls-arguments' reads its default value on every refresh."
   (setq tabulated-list-padding 2)
   (setq tabulated-list-sort-key docker-context-default-sort-key)
   (add-hook 'tabulated-list-revert-hook 'docker-context-refresh nil t)
-  (tabulated-list-init-header)
+  (docker-utils-fit-columns)
   (tablist-minor-mode))
 
 (provide 'docker-context)

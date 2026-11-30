@@ -109,6 +109,67 @@
                   '((:name "Id" :width 16) (:name "Image" :width 20)))
                  [("Id" 16 t) ("Image" 20 t)])))
 
+(ert-deftest docker-utils-test-columns-list-format-without-a-width ()
+  (should (equal (docker-utils-columns-list-format
+                  '((:name "Id" :width 16) (:name "Image" :width nil)))
+                 [("Id" 16 t) ("Image" 7 t :docker-fit 7)])))
+
+(defmacro docker-utils-test-with-list (columns &rest body)
+  "Run BODY in a list buffer showing COLUMNS, a list of plists."
+  (declare (indent 1))
+  `(with-temp-buffer
+     (tabulated-list-mode)
+     (setq tabulated-list-format (docker-utils-columns-list-format ,columns))
+     (tabulated-list-init-header)
+     ,@body))
+
+(aio-defun docker-utils-test-refresh (entries)
+  "Refresh the current list buffer with ENTRIES, a list of column vectors."
+  (docker-utils-refresh-entries
+   (let ((promise (aio-promise))
+         (data (--map-indexed (list (number-to-string it-index) it) entries)))
+     (prog1 promise
+       (aio-resolve promise (lambda () data))))))
+
+(defun docker-utils-test-widths (&rest entries)
+  "Refresh the current list buffer with ENTRIES and return the column widths."
+  (aio-wait-for (docker-utils-test-refresh entries))
+  (--map (nth 1 it) (append tabulated-list-format nil)))
+
+(ert-deftest docker-utils-test-refresh-fits-the-columns ()
+  (docker-utils-test-with-list '((:name "Id") (:name "Image") (:name "Names"))
+    (should (equal (docker-utils-test-widths ["abcdef" "example/web:development" "web-1"]
+                                             ["ab" "redis" "a-much-longer-name"])
+                   '(6 23 18)))
+    (should (equal (buffer-string)
+                   (concat "abcdef example/web:development web-1\n"
+                           "ab     redis                   a-much-longer-name\n")))))
+
+(ert-deftest docker-utils-test-refresh-shrinks-the-columns-again ()
+  (docker-utils-test-with-list '((:name "Image") (:name "Names"))
+    (should (equal (docker-utils-test-widths ["example/web:development" "web-1"]) '(23 7)))
+    (should (equal (docker-utils-test-widths ["redis:8.8" "redis-1"]) '(9 7)))))
+
+(ert-deftest docker-utils-test-refresh-leaves-room-for-the-header ()
+  (docker-utils-test-with-list '((:name "Image") (:name "Names"))
+    (setq tabulated-list-sort-key '("Image" . nil))
+    (should (equal (docker-utils-test-widths ["a" "b"]) '(7 7)))
+    (should (equal (docker-utils-test-widths) '(7 7)))))
+
+(ert-deftest docker-utils-test-refresh-measures-the-displayed-width ()
+  (docker-utils-test-with-list '((:name "Id") (:name "Names"))
+    (should (equal (docker-utils-test-widths ["日本語" "web-1"]) '(6 7)))))
+
+(ert-deftest docker-utils-test-refresh-keeps-fixed-widths ()
+  (docker-utils-test-with-list '((:name "Image" :width 5) (:name "Names"))
+    (should (equal (docker-utils-test-widths ["example/web:development" "web-1"]) '(5 7)))))
+
+(ert-deftest docker-utils-test-refresh-keeps-resized-columns ()
+  (docker-utils-test-with-list '((:name "Image") (:name "Status") (:name "Names"))
+    (should (equal (docker-utils-test-widths ["example/web:dev" "Up" "web-1"]) '(15 8 7)))
+    (tablist-shrink-column 0 3)
+    (should (equal (docker-utils-test-widths ["redis:8.8" "Up 2 days" "redis-1"]) '(12 9 7)))))
+
 (ert-deftest docker-utils-test-columns-setter-converts-a-list ()
   (let ((symbol (make-symbol "docker-utils-test-columns")))
     (docker-utils-columns-setter symbol '(("Id" 16 "{{ json .ID }}" nil nil)))

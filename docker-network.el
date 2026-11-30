@@ -57,23 +57,26 @@ and FLIP is a boolean to specify the sort order."
                        (const :tag "Descending" t))))
 
 (defcustom docker-network-columns
-  '((:name "Network ID" :width 20 :template "{{ json .ID }}" :sort nil :format nil)
-    (:name "Name" :width 50 :template "{{ json .Name }}" :sort nil :format nil)
-    (:name "Driver" :width 10 :template "{{ json .Driver }}" :sort nil :format nil)
-    (:name "Scope" :width 10 :template "{{ json .Scope }}" :sort nil :format nil))
+  '((:name "Network ID" :width nil :template "{{ json .ID }}" :sort nil :format nil)
+    (:name "Name" :width nil :template "{{ json .Name }}" :sort nil :format nil)
+    (:name "Driver" :width nil :template "{{ json .Driver }}" :sort nil :format nil)
+    (:name "Scope" :width nil :template "{{ json .Scope }}" :sort nil :format nil))
   "Column specification for docker networks.
 
-The order of entries defines the displayed column order.  Template is the Go
-template passed to `docker-network-ls' to create the column data; it should
-return a string delimited with double quotes.  Sort function is a binary
-predicate returning non-nil when the first argument sorts before the second.
-Format function transforms the displayed value from string to string."
+The order of entries defines the displayed column order.  Width is a number of
+characters, or nil to fit the contents.  Template is the Go template passed to
+`docker-network-ls' to create the column data; it should return a string
+delimited with double quotes.  Sort function is a binary predicate returning
+non-nil when the first argument sorts before the second.  Format function
+transforms the displayed value from string to string."
   :group 'docker-network
   :set 'docker-utils-columns-setter
   :get 'docker-utils-columns-getter
   :type '(repeat (list :tag "Column"
                        (string :tag "Name")
-                       (integer :tag "Width")
+                       (choice :tag "Width"
+                               (const :tag "Fit contents" nil)
+                               (integer :tag "Fixed"))
                        (string :tag "Template")
                        (sexp :tag "Sort function")
                        (sexp :tag "Format function"))))
@@ -188,7 +191,7 @@ and the entry is fontified with the docker-face-dangling face."
   (setq tabulated-list-padding 2)
   (setq tabulated-list-sort-key docker-network-default-sort-key)
   (add-hook 'tabulated-list-revert-hook 'docker-network-refresh nil t)
-  (tabulated-list-init-header)
+  (docker-utils-fit-columns)
   (tablist-minor-mode))
 
 (provide 'docker-network)

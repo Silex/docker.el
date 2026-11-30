@@ -68,26 +68,29 @@ and FLIP is a boolean to specify the sort order."
                        (const :tag "Descending" t))))
 
 (defcustom docker-container-columns
-  '((:name "Id" :width 16 :template "{{ json .ID }}" :sort nil :format nil)
-    (:name "Image" :width 15 :template "{{ json .Image }}" :sort nil :format nil)
-    (:name "Command" :width 30 :template "{{ json .Command }}" :sort nil :format nil)
-    (:name "Created" :width 23 :template "{{ json .CreatedAt }}" :sort nil :format (lambda (x) (format-time-string "%F %T" (date-to-time x))))
-    (:name "Status" :width 20 :template "{{ json .Status }}" :sort nil :format nil)
-    (:name "Ports" :width 10 :template "{{ json .Ports }}" :sort nil :format nil)
-    (:name "Names" :width 10 :template "{{ json .Names }}" :sort nil :format nil))
+  '((:name "Id" :width nil :template "{{ json .ID }}" :sort nil :format nil)
+    (:name "Image" :width nil :template "{{ json .Image }}" :sort nil :format nil)
+    (:name "Command" :width nil :template "{{ json .Command }}" :sort nil :format nil)
+    (:name "Created" :width nil :template "{{ json .CreatedAt }}" :sort nil :format (lambda (x) (format-time-string "%F %T" (date-to-time x))))
+    (:name "Status" :width nil :template "{{ json .Status }}" :sort nil :format nil)
+    (:name "Ports" :width nil :template "{{ json .Ports }}" :sort nil :format nil)
+    (:name "Names" :width nil :template "{{ json .Names }}" :sort nil :format nil))
   "Column specification for docker containers.
 
-The order of entries defines the displayed column order.  Template is the Go
-template passed to `docker-container-ls' to create the column data; it should
-return a string delimited with double quotes.  Sort function is a binary
-predicate returning non-nil when the first argument sorts before the second.
-Format function transforms the displayed value from string to string."
+The order of entries defines the displayed column order.  Width is a number of
+characters, or nil to fit the contents.  Template is the Go template passed to
+`docker-container-ls' to create the column data; it should return a string
+delimited with double quotes.  Sort function is a binary predicate returning
+non-nil when the first argument sorts before the second.  Format function
+transforms the displayed value from string to string."
   :group 'docker-container
   :set 'docker-utils-columns-setter
   :get 'docker-utils-columns-getter
   :type '(repeat (list :tag "Column"
                        (string :tag "Name")
-                       (integer :tag "Width")
+                       (choice :tag "Width"
+                               (const :tag "Fit contents" nil)
+                               (integer :tag "Fixed"))
                        (string :tag "Template")
                        (sexp :tag "Sort function")
                        (sexp :tag "Format function"))))
@@ -759,7 +762,7 @@ and displayed once the command finishes."
   (setq tabulated-list-padding 2)
   (setq tabulated-list-sort-key docker-container-default-sort-key)
   (add-hook 'tabulated-list-revert-hook 'docker-container-refresh nil t)
-  (tabulated-list-init-header)
+  (docker-utils-fit-columns)
   (tablist-minor-mode))
 
 (provide 'docker-container)

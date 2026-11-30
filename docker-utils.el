@@ -218,6 +218,7 @@ It falls back to the transient default value when the history is empty."
          (entries (aio-await ,promise)))
      (with-current-buffer buffer
        (setq tabulated-list-entries entries)
+       (docker-utils-fit-columns)
        (tabulated-list-print t))))
 
 (defcustom docker-pop-to-buffer-action nil
@@ -304,7 +305,9 @@ appended, and a DIRECTORY already using sudo is returned unchanged."
 (defun docker-utils-columns-list-format (columns-spec)
   "Convert COLUMNS-SPEC, a list of plists, to a `tabulated-list-format' vector.
 
-Each element of the vector is (NAME WIDTH SORT-FN)."
+Each element of the vector is (NAME WIDTH SORT-FN).  A column without a width
+starts as wide as its header, and gets a `:docker-fit' property holding that
+width for `docker-utils-fit-columns'."
   (apply 'vector
          (--map-indexed
           (-let* (((&plist :name name :width width :sort sort-fn-inner) it)
@@ -314,8 +317,32 @@ Each element of the vector is (NAME WIDTH SORT-FN)."
                                  ;; Extract the column value and pass to inner function
                                  (-on sort-fn-inner (lambda (x) (elt (cadr x) idx))))
                              t)))
-            (list name width sort-fn))
+            (if width
+                (list name width sort-fn)
+              (let ((fit (docker-utils-header-width name)))
+                (list name fit sort-fn :docker-fit fit))))
           columns-spec)))
+
+(defun docker-utils-header-width (name)
+  "Return the width the header of the column NAME needs, sort indicator included."
+  (+ (string-width name) 2))
+
+(defun docker-utils-fit-columns ()
+  "Fit the columns of the current buffer to `tabulated-list-entries'.
+
+Columns with a fixed width, and those resized since they were last fitted, keep
+their width."
+  (--each-indexed (append tabulated-list-format nil)
+    (-let (((name width _ . props) it)
+           (index it-index))
+      (when (eql width (plist-get props :docker-fit))
+        ;; Entries listed before a column was added are too short for it.
+        (let* ((rows (--filter (< index (length it)) (-map #'cadr tabulated-list-entries)))
+               (values (--map (aref it index) rows))
+               (fit (-max (cons (docker-utils-header-width name) (-map #'string-width values)))))
+          (setf (nth 1 it) fit)
+          (plist-put props :docker-fit fit)))))
+  (tabulated-list-init-header))
 
 (defun docker-utils-make-format-string (id-template column-spec)
   "Make the format string to pass to docker-ls commands.

@@ -81,6 +81,31 @@
                    (docker-volume-mode-map . docker-volume-ls)))
     (should (equal (lookup-key (symbol-value (car entry)) "l") (cdr entry)))))
 
+(ert-deftest docker-resources-test-modes-fit-the-entries-already-listed ()
+  ;; Running a list command again enables the mode over the entries of the
+  ;; previous run, which are printed until docker answers.
+  (pcase-dolist (`(,mode . ,columns) '((docker-container-mode . docker-container-columns)
+                                       (docker-context-mode . docker-context-columns)
+                                       (docker-image-mode . docker-image-columns)
+                                       (docker-image-history-mode . docker-image-history-columns)
+                                       (docker-network-mode . docker-network-columns)
+                                       (docker-volume-mode . docker-volume-columns)))
+    (let ((count (length (symbol-value columns))))
+      (with-temp-buffer
+        (funcall mode)
+        (setq tabulated-list-entries (list (list "id" (make-vector count (make-string 40 ?x)))))
+        (funcall mode)
+        (should (equal (--map (nth 1 it) (append tabulated-list-format nil))
+                       (make-list count 40)))))))
+
+(ert-deftest docker-resources-test-modes-accept-entries-with-fewer-columns ()
+  ;; The entries predate a column added to the columns variable.
+  (with-temp-buffer
+    (docker-volume-mode)
+    (setq tabulated-list-entries '(("id" ["local"])))
+    (docker-volume-mode)
+    (should (equal (--map (nth 1 it) (append tabulated-list-format nil)) '(8 6)))))
+
 (provide 'docker-resources-test)
 
 ;;; docker-resources-test.el ends here

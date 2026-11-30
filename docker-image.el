@@ -59,24 +59,27 @@ and FLIP is a boolean to specify the sort order."
                        (const :tag "Descending" t))))
 
 (defcustom docker-image-columns
-  '((:name "Repository" :width 30 :template "{{ json .Repository }}" :sort nil :format nil)
-    (:name "Tag" :width 20 :template "{{ json .Tag }}" :sort nil :format nil)
-    (:name "Id" :width 16 :template "{{ json .ID }}" :sort nil :format nil)
-    (:name "Created" :width 24 :template "{{ json .CreatedAt }}" :sort nil :format (lambda (x) (format-time-string "%F %T" (date-to-time x))))
-    (:name "Size" :width 10 :template "{{ json .Size }}" :sort docker-utils-human-size-predicate :format nil))
+  '((:name "Repository" :width nil :template "{{ json .Repository }}" :sort nil :format nil)
+    (:name "Tag" :width nil :template "{{ json .Tag }}" :sort nil :format nil)
+    (:name "Id" :width nil :template "{{ json .ID }}" :sort nil :format nil)
+    (:name "Created" :width nil :template "{{ json .CreatedAt }}" :sort nil :format (lambda (x) (format-time-string "%F %T" (date-to-time x))))
+    (:name "Size" :width nil :template "{{ json .Size }}" :sort docker-utils-human-size-predicate :format nil))
   "Column specification for docker images.
 
-The order of entries defines the displayed column order.  Template is the Go
-template passed to `docker-image-ls' to create the column data; it should
-return a string delimited with double quotes.  Sort function is a binary
-predicate returning non-nil when the first argument sorts before the second.
-Format function transforms the displayed value from string to string."
+The order of entries defines the displayed column order.  Width is a number of
+characters, or nil to fit the contents.  Template is the Go template passed to
+`docker-image-ls' to create the column data; it should return a string
+delimited with double quotes.  Sort function is a binary predicate returning
+non-nil when the first argument sorts before the second.  Format function
+transforms the displayed value from string to string."
   :group 'docker-image
   :set 'docker-utils-columns-setter
   :get 'docker-utils-columns-getter
   :type '(repeat (list :tag "Column"
                        (string :tag "Name")
-                       (integer :tag "Width")
+                       (choice :tag "Width"
+                               (const :tag "Fit contents" nil)
+                               (integer :tag "Fixed"))
                        (string :tag "Template")
                        (sexp :tag "Sort function")
                        (sexp :tag "Format function"))))
@@ -101,24 +104,27 @@ and FLIP is a boolean to specify the sort order."
                        (const :tag "Descending" t))))
 
 (defcustom docker-image-history-columns
-  '((:name "Id" :width 16 :template "{{ json .ID }}" :sort nil :format nil)
-    (:name "Created" :width 24 :template "{{ json .CreatedAt }}" :sort nil :format (lambda (x) (format-time-string "%F %T" (date-to-time x))))
-    (:name "CreatedBy" :width 60 :template "{{ json .CreatedBy }}" :sort nil :format nil)
-    (:name "Size" :width 10 :template "{{ json .Size }}" :sort docker-utils-human-size-predicate :format nil)
-    (:name "Comment" :width 20 :template "{{ json .Comment }}" :sort nil :format nil))
+  '((:name "Id" :width nil :template "{{ json .ID }}" :sort nil :format nil)
+    (:name "Created" :width nil :template "{{ json .CreatedAt }}" :sort nil :format (lambda (x) (format-time-string "%F %T" (date-to-time x))))
+    (:name "CreatedBy" :width nil :template "{{ json .CreatedBy }}" :sort nil :format nil)
+    (:name "Size" :width nil :template "{{ json .Size }}" :sort docker-utils-human-size-predicate :format nil)
+    (:name "Comment" :width nil :template "{{ json .Comment }}" :sort nil :format nil))
   "Column specification for docker image history.
 
-The order of entries defines the displayed column order.  Template is the Go
-template passed to `docker-image-history' to create the column data; it should
-return a string delimited with double quotes.  Sort function is a binary
-predicate returning non-nil when the first argument sorts before the second.
-Format function transforms the displayed value from string to string."
+The order of entries defines the displayed column order.  Width is a number of
+characters, or nil to fit the contents.  Template is the Go template passed to
+`docker-image-history' to create the column data; it should return a string
+delimited with double quotes.  Sort function is a binary predicate returning
+non-nil when the first argument sorts before the second.  Format function
+transforms the displayed value from string to string."
   :group 'docker-image
   :set 'docker-utils-columns-setter
   :get 'docker-utils-columns-getter
   :type '(repeat (list :tag "Column"
                        (string :tag "Name")
-                       (integer :tag "Width")
+                       (choice :tag "Width"
+                               (const :tag "Fit contents" nil)
+                               (integer :tag "Fixed"))
                        (string :tag "Template")
                        (sexp :tag "Sort function")
                        (sexp :tag "Format function"))))
@@ -440,7 +446,7 @@ See `docker-image-run-default-args' and `docker-image-run-custom-args'."
   (setq tabulated-list-padding 2)
   (setq tabulated-list-sort-key docker-image-default-sort-key)
   (add-hook 'tabulated-list-revert-hook 'docker-image-refresh nil t)
-  (tabulated-list-init-header)
+  (docker-utils-fit-columns)
   (tablist-minor-mode))
 
 (define-derived-mode docker-image-history-mode tabulated-list-mode "Image History"
@@ -449,7 +455,7 @@ See `docker-image-run-default-args' and `docker-image-run-custom-args'."
   (setq tabulated-list-padding 2)
   (setq tabulated-list-sort-key docker-image-history-default-sort-key)
   (add-hook 'tabulated-list-revert-hook 'docker-image-history-refresh nil t)
-  (tabulated-list-init-header)
+  (docker-utils-fit-columns)
   (tablist-minor-mode))
 
 (provide 'docker-image)
