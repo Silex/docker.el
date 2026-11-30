@@ -73,8 +73,8 @@ and FLIP is a boolean to specify the sort order."
     (:name "Command" :width nil :template "{{ json .Command }}" :sort nil :format nil)
     (:name "Created" :width nil :template "{{ json .CreatedAt }}" :sort nil :format (lambda (x) (format-time-string "%F %T" (date-to-time x))))
     (:name "Status" :width nil :template "{{ json .Status }}" :sort nil :format nil)
-    (:name "Ports" :width nil :template "{{ json .Ports }}" :sort nil :format nil)
-    (:name "Names" :width nil :template "{{ json .Names }}" :sort nil :format nil))
+    (:name "Names" :width nil :template "{{ json .Names }}" :sort nil :format nil)
+    (:name "Ports" :width nil :template "{{ json .Ports }}" :sort nil :format nil))
   "Column specification for docker containers.
 
 The order of entries defines the displayed column order.  Width is a number of
