@@ -4,14 +4,74 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com).
 
-## Unreleased
+## [2.6.0] - 2026-11-30
 
-- Support ghostel as terminal backend.
-- Add ghostel container shell entries.
-- Add support for `docker exec`.
-- Add `--runtime` argument selection to `docker image run`.
-- Remove obsolete `docker-run-default-args` (use `docker-image-run-default-args`).
-- Fix `docker image rm` transient keys to match the bare-letter convention (`f`, `n`).
+### Added
+
+- `docker exec` on containers, with `docker-container-exec-default-args` and
+  `docker-container-exec-custom-args`.
+- ghostel as a terminal backend and as a container shell (`g`). The container shell requires
+  ghostel 0.52.0 or later.
+- Options that take a value can be edited: the key of an option already set opens its current
+  value, and empty input unsets it. Options docker accepts several times take all their values in
+  one prompt, separated by `|`.
+- Each kind of value has its own history, shared between the transients that use it. The
+  container, image, volume, rename, tag and command prompts have one too.
+- `docker-open-dired-as-root` opens the current directory as root, locally or on a remote host, so
+  that docker.el commands started from there run as root.
+- `--runtime` and `--platform` in `docker image run`.
+- `l` in the contexts list, as in the other lists.
+- `docker-pop-to-buffer-action` can be customized.
+
+### Changed
+
+- Columns fit their contents by default; set the width of a column in its `docker-X-columns`
+  variable to fix it.
+- The containers list shows the names before the ports.
+- Standard error no longer mixes with the output docker.el parses. Failures and warnings are logged
+  in the `*docker-diagnostics*` buffer.
+- `docker-container-shell-command` runs in an interactive buffer instead of blocking Emacs, and its
+  default command includes the container's exec arguments.
+- vterm buffers follow `vterm-kill-buffer-on-exit` instead of always staying open on exit.
+- User, workdir and timeout use the short flag (`-u`, `-w`, `-t`) in every transient; compose values
+  saved with `--user`, `--workdir` or `--timeout` no longer match and must be saved again.
+- aio 1.2 is required.
+
+### Deprecated
+
+- `docker-run-as-root`; open docker.el from a sudo directory instead, for example with
+  `docker-open-dired-as-root`.
+- The `-env` container shell commands (`B`, `V`, `A` and `G` in the shells menu); run a shell
+  through `docker-container-shell-command` (`!`) for the container's environment.
+- `docker-container-dired` (use `docker-container-find-directory`) and
+  `docker-compose-run-action-for-one-service` (use `docker-compose-run-action-for-services`).
+
+### Removed
+
+- The obsolescence notice of `docker-run-default-args`, which had no effect anymore (use
+  `docker-image-run-default-args`).
+
+### Fixed
+
+- Statuses and lists that never loaded on a remote host with Emacs 30 and later when several docker
+  commands ran at once.
+- Lists refreshed after a docker call could revert the buffer the user had moved to.
+- The contexts menu, which failed silently.
+- `docker compose up --scale` reads `SERVICE=NUM` values.
+- `--tlscacert`, `--tlscert` and `--tlskey` are separated from their value.
+- `docker image rm` transient keys follow the bare-letter convention (`f`, `n`).
+- Opening a terminal on several marked containers no longer reaches each one through the previous.
+- Files and directories in a container open on the current host, and keep every hop of the current
+  directory.
+- The `-env` shell commands open the container's root when its image sets no working directory.
+- A sudo directory on a remote host gets its own list buffers.
+- Marking dangling entries works in remote lists, refuses to run outside the matching list, and
+  skips lines without an id.
+- The `-env` shell commands check that the terminal package is installed before inspecting the
+  container, and every shell command reports missing tramp docker support.
+- eat buffers are named like the other terminals.
+- `docker-container-shell-command` is autoloaded.
+- ANSI colors no longer depend on another package having loaded `ansi-color`.
 
 ## [2.5.0] - 2026-01-26
 
