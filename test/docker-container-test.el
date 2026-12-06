@@ -398,6 +398,32 @@
     (cl-letf (((symbol-function 'read-shell-command) (lambda (&rest _) "/bin/bash")))
       (should (equal (docker-container--read-shell t) "/bin/bash")))))
 
+(ert-deftest docker-container-test-mark-exited-marks-only-the-exited-containers ()
+  (with-temp-buffer
+    (docker-container-mode)
+    (setq tabulated-list-entries
+          (mapcar (lambda (row)
+                    (list (car row) (vector (car row) "redis" "redis-server" "2026-12-06 10:00:00"
+                                            (cdr row) (car row) "")))
+                  '(("up" . "Up 2 hours")
+                    ("exited" . "Exited (0) 3 hours ago")
+                    ("created" . "Created")
+                    ("paused" . "Up 1 hour (Paused)"))))
+    (tabulated-list-print)
+    (docker-container-mark-exited)
+    (should (equal (docker-test-marked-ids) '("exited")))))
+
+(ert-deftest docker-container-test-mark-exited-refuses-other-buffers ()
+  (with-temp-buffer
+    (let (unmarked)
+      (cl-letf (((symbol-function 'tablist-unmark-all-marks)
+                 (lambda () (setq unmarked t))))
+        (should-error (docker-container-mark-exited) :type 'user-error))
+      (should-not unmarked))))
+
+(ert-deftest docker-container-test-mark-exited-is-bound ()
+  (should (eq (lookup-key docker-container-mode-map "e") 'docker-container-mark-exited)))
+
 (provide 'docker-container-test)
 
 ;;; docker-container-test.el ends here

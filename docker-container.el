@@ -155,9 +155,13 @@ When READ-SHELL-NAME is non-nil, read the shell name instead."
   (let ((entries (aio-await (docker-container-entries args))))
     (-map #'docker-container-propertize-entry entries)))
 
+(defun docker-container-status-index ()
+  "Return the index of the Status column in `docker-container-columns'."
+  (--find-index (string-equal "Status" (plist-get it :name)) docker-container-columns))
+
 (defun docker-container-propertize-entry (entry)
   "Propertize ENTRY."
-  (let* ((index (--find-index (string-equal "Status" (plist-get it :name)) docker-container-columns))
+  (let* ((index (docker-container-status-index))
          (data (cadr entry))
          (status (aref data index)))
     (aset data index (propertize status 'font-lock-face (docker-container-status-face status)))
@@ -675,6 +679,16 @@ and displayed once the command finishes."
   [:description docker-generic-action-description
    ("L" "Logs" docker-container-logs-action)])
 
+(defun docker-container-mark-exited ()
+  "Mark only the exited containers listed in the current buffer."
+  (interactive)
+  (unless (derived-mode-p 'docker-container-mode)
+    (user-error "Not in a docker containers buffer"))
+  (let ((index (docker-container-status-index)))
+    (docker-utils-mark-entries
+     (lambda (_id columns)
+       (eq (docker-container-status-face (aref columns index)) 'docker-face-status-down)))))
+
 (docker-utils-define-transient-arguments docker-container-ls)
 
 (transient-define-prefix docker-container-ls ()
@@ -760,17 +774,18 @@ and displayed once the command finishes."
     ("R" "Restart"    docker-container-restart)
     ("S" "Start"      docker-container-start)]
    ["Admin"
-    ("C" "Copy"       docker-container-cp)
-    ("D" "Remove"     docker-container-rm)
-    ("E" "Exec"       docker-container-exec)
-    ("I" "Inspect"    docker-container-inspect)
-    ("L" "Logs"       docker-container-logs)
-    ("a" "Attach"     docker-container-attach)
-    ("b" "Shell"      docker-container-shells)
-    ("d" "Diff"       docker-container-diff)
-    ("f" "Find file"  docker-container-open)
-    ("l" "List"       docker-container-ls)
-    ("r" "Rename"     docker-container-rename-selection)]])
+    ("C" "Copy"        docker-container-cp)
+    ("D" "Remove"      docker-container-rm)
+    ("E" "Exec"        docker-container-exec)
+    ("I" "Inspect"     docker-container-inspect)
+    ("L" "Logs"        docker-container-logs)
+    ("a" "Attach"      docker-container-attach)
+    ("b" "Shell"       docker-container-shells)
+    ("d" "Diff"        docker-container-diff)
+    ("e" "Mark Exited" docker-container-mark-exited)
+    ("f" "Find file"   docker-container-open)
+    ("l" "List"        docker-container-ls)
+    ("r" "Rename"      docker-container-rename-selection)]])
 
 (defvar docker-container-mode-map
   (let ((map (make-sparse-keymap)))
@@ -789,6 +804,7 @@ and displayed once the command finishes."
     (define-key map "a" 'docker-container-attach)
     (define-key map "b" 'docker-container-shells)
     (define-key map "d" 'docker-container-diff)
+    (define-key map "e" 'docker-container-mark-exited)
     (define-key map "f" 'docker-container-open)
     (define-key map "l" 'docker-container-ls)
     (define-key map "r" 'docker-container-rename-selection)
