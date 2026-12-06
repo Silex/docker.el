@@ -284,6 +284,16 @@ INITIAL-INPUT is such a local name, on the host of `default-directory'."
   (let ((initial-input (and initial-input (concat (file-remote-p default-directory) initial-input))))
     (file-local-name (expand-file-name (read-file-name prompt nil nil t initial-input)))))
 
+(defun docker-image-build-dockerfile (file)
+  "Return the local name of FILE when it is named like a Dockerfile.
+
+That is Dockerfile or Containerfile, with or without a suffix such as
+Dockerfile.dev, or NAME.dockerfile, in any case."
+  (let ((case-fold-search t))
+    (when (string-match-p "\\`\\(?:\\(?:docker\\|container\\)file\\(?:\\..*\\)?\\|.+\\.dockerfile\\)\\'"
+                          (file-name-nondirectory file))
+      (file-local-name file))))
+
 (defun docker-image-build-directory (directory args)
   "Run \"docker image build\" with ARGS on the context DIRECTORY.
 
@@ -361,10 +371,20 @@ The output streams into a buffer.  Docker runs on the host of DIRECTORY."
   [:description docker-generic-action-description
    ("H" "History" docker-image-history-selection)])
 
+(defclass docker-image-build-prefix (transient-prefix) nil)
+
+(cl-defmethod transient-init-value ((obj docker-image-build-prefix))
+  "Set the OBJ value, with the Dockerfile the current buffer visits."
+  (cl-call-next-method)
+  (-when-let (file (and buffer-file-name (docker-image-build-dockerfile buffer-file-name)))
+    (oset obj value (cons (concat "--file " file)
+                          (--remove (string-prefix-p "--file " it) (oref obj value))))))
+
 ;;;###autoload (autoload 'docker-image-build "docker-image" nil t)
 (transient-define-prefix docker-image-build ()
   "Transient for building images."
   :man-page "docker-image-build"
+  :class 'docker-image-build-prefix
   ;; Docker writes to a pty, so without plain progress BuildKit redraws its
   ;; progress with cursor moves, which a buffer that only appends cannot follow.
   :value '("--progress=plain")

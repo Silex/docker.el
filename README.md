@@ -66,7 +66,7 @@ The compose project list (`p` in `M-x docker`) runs down, logs, pause, restart, 
 unpause on the marked projects, without visiting their compose files.
 
 `M-x docker-image-build`, also on `B` in the image list, builds a directory and streams the output
-into a buffer.
+into a buffer. From a Dockerfile buffer it preselects that file.
 
 ## Customizations
 

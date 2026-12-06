@@ -38,4 +38,31 @@
                      "/srv/app/Dockerfile.dev"))
       (should (equal initial "/ssh:host:/srv/app/Dockerfile")))))
 
+(ert-deftest docker-image-test-build-dockerfile-names ()
+  (dolist (name '("Dockerfile" "Dockerfile.dev" "Containerfile" "app.dockerfile" "app.Dockerfile" "dockerfile"))
+    (should (equal (docker-image-build-dockerfile (concat "/srv/app/" name)) (concat "/srv/app/" name))))
+  (dolist (name '("main.el" "Dockerfiles" "dockerfile-mode.el" ".dockerfile"))
+    (should-not (docker-image-build-dockerfile (concat "/srv/app/" name)))))
+
+(ert-deftest docker-image-test-build-dockerfile-is-the-local-name ()
+  (should (equal (docker-image-build-dockerfile "/ssh:host:/srv/app/Dockerfile") "/srv/app/Dockerfile")))
+
+(defun docker-image-test-build-value (file)
+  "Return the initial value of the build transient in a buffer visiting FILE."
+  (let ((transient-values nil)
+        (prefix (clone (get 'docker-image-build 'transient--prefix))))
+    (with-temp-buffer
+      (setq buffer-file-name file)
+      (transient-init-value prefix)
+      (set-buffer-modified-p nil))
+    (oref prefix value)))
+
+(ert-deftest docker-image-test-build-presets-the-visited-dockerfile ()
+  (should (equal (docker-image-test-build-value "/srv/app/Dockerfile.dev")
+                 '("--file /srv/app/Dockerfile.dev" "--progress=plain"))))
+
+(ert-deftest docker-image-test-build-leaves-other-buffers-alone ()
+  (should (equal (docker-image-test-build-value "/srv/app/main.el") '("--progress=plain")))
+  (should (equal (docker-image-test-build-value nil) '("--progress=plain"))))
+
 ;;; docker-image-test.el ends here
