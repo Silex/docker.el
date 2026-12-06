@@ -92,8 +92,10 @@ transforms the displayed value from string to string."
 
 (aio-defun docker-network-entries-propertized (&rest args)
   "Return the propertized docker networks data for `tabulated-list-entries'."
-  (let ((entries (aio-await (docker-network-entries args)))
-        (dangling (aio-await (docker-network-entries args "--filter dangling=true"))))
+  (let* ((entries-promise (docker-network-entries args))
+         (dangling-promise (docker-network-entries args "--filter dangling=true"))
+         (entries (aio-await entries-promise))
+         (dangling (aio-await dangling-promise)))
     (--map-when (-contains? dangling it) (docker-network-entry-set-dangling it) entries)))
 
 (defun docker-network-dangling-p (entry-id)

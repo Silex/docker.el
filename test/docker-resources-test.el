@@ -63,6 +63,26 @@
     (should (eq (get-text-property 0 'font-lock-face (aref (cadr (nth 1 entries)) 0))
                 'docker-face-active))))
 
+(ert-deftest docker-resources-test-dangling-query-runs-alongside-the-list ()
+  (dolist (entry '((docker-network-entries-propertized . docker-network-dangling-p)
+                   (docker-volume-entries-propertized . docker-volume-dangling-p)))
+    (let (calls entries)
+      (cl-letf (((symbol-function 'docker-run-docker-async)
+                 (lambda (&rest args)
+                   (let ((promise (aio-promise)))
+                     (push (cons (-flatten args) promise) calls)
+                     promise))))
+        (setq entries (funcall (car entry)))
+        ;; Both queries started before either answered.
+        (should (= (length calls) 2))
+        (pcase-dolist (`(,args . ,promise) calls)
+          (let ((rows (if (member "--filter dangling=true" args)
+                          "[\"b\",\"b\",\"b\",\"b\",\"b\"]\n"
+                        "[\"a\",\"a\",\"a\",\"a\",\"a\"]\n[\"b\",\"b\",\"b\",\"b\",\"b\"]\n")))
+            (aio-resolve promise (lambda () rows))))
+        (setq entries (aio-wait-for entries)))
+      (should (equal (--map (and (funcall (cdr entry) (car it)) t) entries) '(nil t))))))
+
 (ert-deftest docker-resources-test-mark-dangling-stays-in-the-current-buffer ()
   (dolist (entry '((docker-image-mark-dangling "*docker-images*" docker-image-mode)
                    (docker-network-mark-dangling "*docker-networks*" docker-network-mode)
