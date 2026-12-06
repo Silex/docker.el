@@ -1,3 +1,5 @@
+;; -*- lexical-binding: t -*-
+
 (package "docker"
   "2.6.0"
   "Interface to Docker")
