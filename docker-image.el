@@ -361,6 +361,7 @@ The output streams into a buffer.  Docker runs on the host of DIRECTORY."
 (transient-define-prefix docker-image-ls ()
   "Transient for listing images."
   :man-page "docker-image-ls"
+  :value '("--all")
   ["Arguments"
    ("a" "All" "--all")
    ("d" "Dangling" "--filter=dangling=true")

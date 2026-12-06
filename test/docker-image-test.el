@@ -27,6 +27,21 @@
 (ert-deftest docker-image-test-list-runs-one-query ()
   (should (= (length (cdr (docker-image-test-list))) 1)))
 
+(ert-deftest docker-image-test-status-counts-the-default-list-of-every-image ()
+  (let ((docker-show-status t)
+        (docker-status-strings (list :images nil))
+        (transient-history nil)
+        (docker-image-columns
+         '((:name "Repository" :width nil :template "{{ json .Repository }}" :sort nil :format nil)))
+        calls)
+    (cl-letf (((symbol-function 'transient--redisplay) #'ignore))
+      (docker-test-with-docker (lambda (_) docker-image-test-rows) calls
+        (aio-wait-for (docker-image-update-status-async))))
+    (should (equal (length calls) 1))
+    (should (member "--all" (car calls)))
+    (should (equal (substring-no-properties (plist-get docker-status-strings :images))
+                   "Images (3 total, 1 dangling)"))))
+
 (ert-deftest docker-image-test-list-marks-images-without-name-or-tag ()
   (let ((entries (car (docker-image-test-list))))
     (should (equal (-map #'car entries) '("aaa" "bbb" "app:1.0")))
