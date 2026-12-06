@@ -38,8 +38,10 @@
   :group 'docker)
 
 (defconst docker-context-id-template
-  "{{ json .Name }}"
-  "Go template extracting the context id passed to transient commands.")
+  "[{{ json .Name }},{{ json .Current }}]"
+  "Go template extracting the context id passed to transient commands.
+
+This value is processed by `docker-context-make-id'.")
 
 (defcustom docker-context-default-sort-key '("Name" . nil)
   "Sort key for docker contexts.
@@ -85,29 +87,27 @@ transforms the displayed value from string to string."
   (interactive)
   (docker-inspect "context"))
 
+(defun docker-context-make-id (parsed-line)
+  "Fix the id string of the entry and return the fixed entry.
+
+PARSED-LINE is the output of `docker-utils-parse', the car is expected to
+be the vector [name current].  See `docker-context-id-template'.  The id
+of the active context is propertized with the docker-context-active
+property."
+  (-let ((([name current] rest) parsed-line))
+    (list (if (eq current t) (propertize name 'docker-context-active t) name) rest)))
+
 (aio-defun docker-context-entries (&rest args)
   "Return the docker contexts data for `tabulated-list-entries'."
   (let* ((fmt (docker-utils-make-format-string docker-context-id-template docker-context-columns))
          (data (aio-await (docker-run-docker-async "context" "ls" args (format "--format=\"%s\"" fmt))))
          (lines (s-split "\n" data t)))
-    (-map (-partial #'docker-utils-parse docker-context-columns) lines)))
-
-(aio-defun docker-context-active-name (&rest args)
-  "Return a promise with the name of the active context.
-
-ARGS are passed to \"docker context ls\"."
-  (let* ((fmt "{{ json .Current }} {{ json .Name }}")
-         (data (aio-await (docker-run-docker-async "context" "ls" args (format "--format=\"%s\"" fmt))))
-         (lines (s-split "\n" data t))
-         (active-line (-first (lambda (line) (string-match-p "true" (car (s-split " " line)))) lines)))
-    (when active-line
-      (cadr (split-string active-line "\"")))))
+    (--map (docker-context-make-id (docker-utils-parse docker-context-columns it)) lines)))
 
 (aio-defun docker-context-entries-propertized (&rest args)
   "Return the propertized docker contexts data for `tabulated-list-entries'."
-  (let ((entries (aio-await (docker-context-entries args)))
-        (active (aio-await (docker-context-active-name args))))
-    (--map-when (string= active (car it)) (docker-context-entry-set-active it) entries)))
+  (let ((entries (aio-await (docker-context-entries args))))
+    (--map-when (get-text-property 0 'docker-context-active (car it)) (docker-context-entry-set-active it) entries)))
 
 (defun docker-context-entry-set-active (entry)
   "Mark ENTRY (output of `docker-context-entries') as active.

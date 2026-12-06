@@ -12,6 +12,7 @@
 (require 'docker-image)
 (require 'docker-network)
 (require 'docker-volume)
+(require 'docker-test-helpers (expand-file-name "docker-test-helpers" (file-name-directory (or load-file-name buffer-file-name))))
 
 (defun docker-resources-test-entry ()
   "Return a fresh unpropertized entry."
@@ -46,6 +47,21 @@
     (should (get-text-property 0 'docker-context-active (car marked)))
     (should (equal (get-text-property 0 'font-lock-face (aref (cadr marked) 0))
                    'docker-face-active))))
+
+(ert-deftest docker-resources-test-context-list-reads-the-active-one-from-its-row ()
+  (let ((docker-context-columns
+         '((:name "Name" :width nil :template "{{ json .Name }}" :sort nil :format nil)))
+        calls entries)
+    (docker-test-with-docker
+        (lambda (_) "[[\"default\",false],\"default\"]\n[[\"remote\",true],\"remote\"]\n")
+        calls
+      (setq entries (aio-wait-for (docker-context-entries-propertized))))
+    (should (= (length calls) 1))
+    (should (equal (-map #'car entries) '("default" "remote")))
+    (should (equal (--map (and (get-text-property 0 'docker-context-active (car it)) t) entries)
+                   '(nil t)))
+    (should (eq (get-text-property 0 'font-lock-face (aref (cadr (nth 1 entries)) 0))
+                'docker-face-active))))
 
 (ert-deftest docker-resources-test-mark-dangling-stays-in-the-current-buffer ()
   (dolist (entry '((docker-image-mark-dangling "*docker-images*" docker-image-mode)
