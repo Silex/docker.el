@@ -54,7 +54,7 @@ Then select an action and follow the instructions.
 ## Supported commands
 
 - docker container: attach, cp, diff, exec, inspect, kill, logs, pause, rename, restart, rm, start, stop, unpause
-- docker image: history, inspect, pull, push, rm, run, tag
+- docker image: build, history, inspect, pull, push, rm, run, tag
 - docker network: rm
 - docker volume: rm
 - docker context: inspect, ls, rm, use
@@ -64,6 +64,9 @@ You can also enter `dired` or open a file inside a container or volume.
 
 The compose project list (`p` in `M-x docker`) runs down, logs, pause, restart, start, stop and
 unpause on the marked projects, without visiting their compose files.
+
+`M-x docker-image-build`, also on `B` in the image list, builds a directory and streams the output
+into a buffer.
 
 ## Customizations
 

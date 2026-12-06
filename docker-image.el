@@ -276,6 +276,25 @@ and the entry is fontified with the docker-face-dangling face."
     (aio-await (aio-all promises))
     (tablist-revert)))
 
+(defun docker-image-read-dockerfile (prompt initial-input _history)
+  "Read a Dockerfile with PROMPT and INITIAL-INPUT and return its local name.
+
+Docker runs on the host of the file, where the tramp prefix means nothing.
+INITIAL-INPUT is such a local name, on the host of `default-directory'."
+  (let ((initial-input (and initial-input (concat (file-remote-p default-directory) initial-input))))
+    (file-local-name (expand-file-name (read-file-name prompt nil nil t initial-input)))))
+
+(defun docker-image-build-directory (directory args)
+  "Run \"docker image build\" with ARGS on the context DIRECTORY.
+
+The output streams into a buffer.  Docker runs on the host of DIRECTORY."
+  (interactive (list (read-directory-name "Build context: " nil nil t)
+                     (transient-args 'docker-image-build)))
+  ;; Docker reads the files from disk, so offer to save them like `compile'.
+  (save-some-buffers)
+  (let ((default-directory (file-name-as-directory (expand-file-name directory))))
+    (docker-run-docker-async-with-buffer-noninteractive "image" "build" args ".")))
+
 (defun docker-image-mark-dangling ()
   "Mark only the dangling images listed in the current buffer."
   (interactive)
@@ -342,6 +361,24 @@ and the entry is fontified with the docker-face-dangling face."
   [:description docker-generic-action-description
    ("H" "History" docker-image-history-selection)])
 
+;;;###autoload (autoload 'docker-image-build "docker-image" nil t)
+(transient-define-prefix docker-image-build ()
+  "Transient for building images."
+  :man-page "docker-image-build"
+  ;; Docker writes to a pty, so without plain progress BuildKit redraws its
+  ;; progress with cursor moves, which a buffer that only appends cannot follow.
+  :value '("--progress=plain")
+  ["Arguments"
+   ("P" "Plain progress" "--progress=plain")
+   ("T" "Target" "--target " :class docker-option :history-key docker-image-build-target)
+   ("b" "Build argument" "--build-arg " :class docker-option :multi-value repeat :history-key docker-image-build-arg)
+   ("f" "File" "--file " docker-image-read-dockerfile :class docker-option)
+   ("n" "No cache" "--no-cache")
+   ("p" "Pull" "--pull")
+   ("t" "Tag" "--tag " :class docker-option :multi-value repeat :history-key docker-image-tag)]
+  ["Actions"
+   ("B" "Build" docker-image-build-directory)])
+
 (transient-define-prefix docker-image-pull ()
   "Transient for pulling images."
   :man-page "docker-image-pull"
@@ -407,6 +444,7 @@ See `docker-image-run-default-args' and `docker-image-run-custom-args'."
 (transient-define-prefix docker-image-help ()
   "Help transient for docker images."
   ["Docker images help"
+   ("B" "Build"         docker-image-build)
    ("D" "Remove"        docker-image-rm)
    ("F" "Pull"          docker-image-pull)
    ("H" "History"       docker-image-history)
@@ -420,6 +458,7 @@ See `docker-image-run-default-args' and `docker-image-run-custom-args'."
 (defvar docker-image-mode-map
   (let ((map (make-sparse-keymap)))
     (define-key map "?" 'docker-image-help)
+    (define-key map "B" 'docker-image-build)
     (define-key map "D" 'docker-image-rm)
     (define-key map "F" 'docker-image-pull)
     (define-key map "H" 'docker-image-history)
