@@ -7,7 +7,7 @@ Development notes for agents and contributors working on docker.el.
 `docker.el` is an Emacs package providing a [transient](https://github.com/magit/transient)
 and [tablist](https://github.com/emacsorphanage/tablist) interface to the `docker` command
 line. It is distributed through MELPA, so it must stay loadable on every Emacs version in
-the CI matrix (28.1 and up) and keep its dependency list small.
+the CI matrix and keep its dependency list small.
 
 ## Layout
 
@@ -35,20 +35,20 @@ Docker image, with warnings treated as errors, then runs the ERT suite in `test/
 Reproduce it locally the same way:
 
 ```sh
-docker run --rm -v "$PWD":/work -w /work silex/emacs:30.2-ci-eask \
+docker run --rm --pull always -v "$PWD":/work -w /work silex/emacs:ci-eask \
   bash -c "eask install-deps --dev && eask uninstall docker && eask compile --strict && eask test ert ./test/*.el"
 ```
 
-Swap `30.2` for any Emacs version from the CI matrix (28.1 to 30.2). To test against
-MELPA stable (the `stable` matrix jobs), prepend
+`ci-eask` is the newest Emacs release. Swap it for `<version>-ci-eask` to run any Emacs
+version from the CI matrix. To test against MELPA stable (the `stable` matrix jobs), prepend
 `eask source delete melpa && eask source add melpa-stable &&` to the `bash -c` command.
 
 Delete the `docker*.elc` files between runs of different Emacs versions. The repository
 is bind-mounted, so the byte code from the previous version stays behind and the next one
 loads it.
 
-Run it on `28.1` as well as `30.2` when touching docstrings: Emacs 30 splits
-`docstrings-wide` and `docstrings-control-chars` out of the `docstrings` warning
+Run it on the oldest and the newest version of the matrix when touching docstrings: Emacs
+30 splits `docstrings-wide` and `docstrings-control-chars` out of the `docstrings` warning
 group, so the two ends of the matrix do not report the same set.
 
 The suite runs in batch, so it reaches the pure helpers, the tramp paths the container
@@ -62,7 +62,7 @@ UI, a remote host or a docker daemon. Changes to those still need a manual check
 Linting is not part of the compile step; a separate CI job runs it on one Emacs version:
 
 ```sh
-docker run --rm -v "$PWD":/work -w /work silex/emacs:30.2-ci-eask \
+docker run --rm --pull always -v "$PWD":/work -w /work silex/emacs:ci-eask \
   bash -c "eask install-deps --dev && eask uninstall docker && eask lint checkdoc --strict && eask lint package --strict && eask lint keywords --strict"
 ```
 
