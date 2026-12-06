@@ -23,6 +23,21 @@
         (should (equal (buffer-name buffer) "* docker logs: *"))
       (kill-buffer buffer))))
 
+(transient-define-prefix docker-utils-test-ls ()
+  "Transient with a default of two arguments."
+  :value '("--all" "--no-trunc")
+  ["Arguments" ("a" "All" "--all")])
+
+(docker-utils-define-transient-arguments docker-utils-test-ls)
+
+(ert-deftest docker-utils-test-transient-arguments-default-to-every-argument ()
+  (let ((transient-history nil))
+    (should (equal (docker-utils-test-ls-arguments) '("--all" "--no-trunc")))))
+
+(ert-deftest docker-utils-test-transient-arguments-prefer-the-latest-used ()
+  (let ((transient-history '((docker-utils-test-ls ("--quiet") ("--all")))))
+    (should (equal (docker-utils-test-ls-arguments) '("--quiet")))))
+
 (ert-deftest docker-utils-test-mark-dangling-skips-lines-without-an-id ()
   (let (ids marked)
     (with-temp-buffer

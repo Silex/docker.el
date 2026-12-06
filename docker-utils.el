@@ -203,14 +203,14 @@ runs before the transient is set up."
 (defmacro docker-utils-define-transient-arguments (name)
   "Define NAME-arguments, returning the latest value of the NAME transient.
 
-It falls back to the transient default value when the history is empty."
+It falls back to the transient default value when the history is empty: once
+the transient was used, its latest arguments win over the default."
   `(defun ,(intern (format "%s-arguments" name)) ()
      ,(format "Return the latest used arguments in the `%s' transient." name)
-     (let ((history (alist-get ',name transient-history))
-           (default (transient-default-value (get ',name 'transient--prefix))))
-       (if (equal 0 (length history))
-           (car default)
-         (car history)))))
+     (let ((history (alist-get ',name transient-history)))
+       (if history
+           (car history)
+         (transient-default-value (get ',name 'transient--prefix))))))
 
 (defmacro docker-utils-refresh-entries (promise)
   "Update the current buffer with the results of PROMISE."
