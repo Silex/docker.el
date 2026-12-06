@@ -5,8 +5,28 @@
 ;; Helpers used by more than one test file.
 
 ;;; Code:
+(require 'aio)
+(require 'cl-lib)
+(require 'dash)
 (require 'ert)
 (require 'tramp)
+
+(defmacro docker-test-with-docker (reply calls &rest body)
+  "Run BODY with `docker-run-docker-async' stubbed.
+
+The stub flattens the arguments of each call, pushes them onto the list
+variable CALLS and resolves to the string the function REPLY returns for
+them."
+  (declare (indent 2))
+  `(cl-letf (((symbol-function 'docker-run-docker-async)
+              (lambda (&rest args)
+                (let* ((flat (-flatten args))
+                       (output (funcall ,reply flat))
+                       (promise (aio-promise)))
+                  (push flat ,calls)
+                  (aio-resolve promise (lambda () output))
+                  promise))))
+     ,@body))
 
 (defun docker-test-should-be-behind-hop (file hop name)
   "Check that FILE is the tramp file NAME reached through the ad-hoc HOP.

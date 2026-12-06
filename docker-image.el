@@ -157,13 +157,18 @@ set."
   "Fix the id string of the entry and return the fixed entry.
 
 PARSED-LINE is the output of `docker-utils-parse', the car is expected to
-be the list (repository tag id).  See `docker-image-id-template'."
+be the list (repository tag id).  See `docker-image-id-template'.
+
+An image whose repository and tag are both <none> is dangling: the id is
+propertized so that `docker-image-dangling-p' is non-nil for it."
   ;; This could be written as a complex go template,
   ;; however the literal '<none>' causes havoc in the windows shell.
   (-let* ((([repo tag id] rest) parsed-line)
-          (new-id (if (or (equal repo "<none>") (equal tag "<none>"))
-                      id
-                    (format "%s:%s" repo tag))))
+          (new-id (cond
+                   ((and (equal repo "<none>") (equal tag "<none>"))
+                    (propertize id 'docker-image-dangling t))
+                   ((or (equal repo "<none>") (equal tag "<none>")) id)
+                   (t (format "%s:%s" repo tag)))))
     (list new-id rest)))
 
 (aio-defun docker-image-entries (&rest args)
@@ -174,10 +179,12 @@ be the list (repository tag id).  See `docker-image-id-template'."
     (--map (docker-image-make-id (docker-utils-parse docker-image-columns it)) lines)))
 
 (aio-defun docker-image-entries-propertized (&rest args)
-  "Return the propertized docker images data for `tabulated-list-entries'."
-  (let ((entries (aio-await (docker-image-entries args)))
-        (dangling (aio-await (docker-image-entries args "--filter dangling=true"))))
-    (--map-when (-contains? dangling it) (docker-image-entry-set-dangling it) entries)))
+  "Return the propertized docker images data for `tabulated-list-entries'.
+
+The dangling images are told apart by their row alone, see
+`docker-image-make-id'."
+  (let ((entries (aio-await (docker-image-entries args))))
+    (--map-when (docker-image-dangling-p (car it)) (docker-image-entry-set-dangling it) entries)))
 
 (defun docker-image-dangling-p (entry-id)
   "Return non-nil when ENTRY-ID is dangling.

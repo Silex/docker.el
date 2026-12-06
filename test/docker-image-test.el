@@ -2,11 +2,37 @@
 
 ;;; Commentary:
 
-;; Tests for building images.
+;; Tests for listing and building images.
 
 ;;; Code:
 (require 'ert)
 (require 'docker-image)
+(require 'docker-test-helpers (expand-file-name "docker-test-helpers" (file-name-directory (or load-file-name buffer-file-name))))
+
+(defconst docker-image-test-rows
+  (concat "[[\"<none>\",\"<none>\",\"aaa\"],\"<none>\",\"<none>\"]\n"
+          "[[\"app\",\"<none>\",\"bbb\"],\"app\",\"<none>\"]\n"
+          "[[\"app\",\"1.0\",\"ccc\"],\"app\",\"1.0\"]\n")
+  "Rows of `docker image ls': dangling, kept by its digest, tagged.")
+
+(defun docker-image-test-list (&rest args)
+  "List images with ARGS from stubbed rows; return (ENTRIES . CALLS)."
+  (let ((docker-image-columns
+         '((:name "Repository" :width nil :template "{{ json .Repository }}" :sort nil :format nil)
+           (:name "Tag" :width nil :template "{{ json .Tag }}" :sort nil :format nil)))
+        calls)
+    (docker-test-with-docker (lambda (_) docker-image-test-rows) calls
+      (cons (aio-wait-for (docker-image-entries-propertized args)) calls))))
+
+(ert-deftest docker-image-test-list-runs-one-query ()
+  (should (= (length (cdr (docker-image-test-list))) 1)))
+
+(ert-deftest docker-image-test-list-marks-images-without-name-or-tag ()
+  (let ((entries (car (docker-image-test-list))))
+    (should (equal (-map #'car entries) '("aaa" "bbb" "app:1.0")))
+    (should (equal (--map (and (docker-image-dangling-p (car it)) t) entries) '(t nil nil)))
+    (should (eq (get-text-property 0 'font-lock-face (aref (cadr (car entries)) 0))
+                'docker-face-dangling))))
 
 (defun docker-image-test-build (directory)
   "Build DIRECTORY with stubbed docker and return (DEFAULT-DIRECTORY . ARGS)."
