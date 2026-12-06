@@ -26,8 +26,12 @@
 (require 's)
 (require 'aio)
 (require 'dash)
+(require 'json)
+(require 'tablist)
 (require 'transient)
 
+(require 'docker-core)
+(require 'docker-faces)
 (require 'docker-group)
 (require 'docker-utils)
 (require 'docker-process)
@@ -180,8 +184,12 @@ SERVICE is read from the user when it is nil."
    ("t" docker-option-timeout)
    ("v" "Remove volumes" "--volumes")]
   ["Actions"
+   :if-not-derived docker-compose-project-mode
    ("W" "Down" docker-compose-run-action-for-services)
-   ("A" "All services" docker-compose-run-action-for-all-services)])
+   ("A" "All services" docker-compose-run-action-for-all-services)]
+  [:description docker-generic-action-description
+   :if-derived docker-compose-project-mode
+   ("W" "Down" docker-compose-run-action-for-projects)])
 
 (transient-define-prefix docker-compose-exec ()
   "Transient for \"docker-compose exec\"."
@@ -205,8 +213,12 @@ SERVICE is read from the user when it is nil."
    ("n" "No color" "--no-color")
    ("t" "Timestamps" "--timestamps")]
   ["Actions"
+   :if-not-derived docker-compose-project-mode
    ("L" "Logs" docker-compose-run-action-for-services)
-   ("A" "All services" docker-compose-run-action-for-all-services)])
+   ("A" "All services" docker-compose-run-action-for-all-services)]
+  [:description docker-generic-action-description
+   :if-derived docker-compose-project-mode
+   ("L" "Logs" docker-compose-run-action-with-buffer-for-projects)])
 
 (transient-define-prefix docker-compose-pull ()
   "Transient for \"docker-compose pull\"."
@@ -234,8 +246,12 @@ SERVICE is read from the user when it is nil."
   ["Arguments"
    ("t" docker-option-timeout)]
   ["Actions"
+   :if-not-derived docker-compose-project-mode
    ("T" "Restart" docker-compose-run-action-for-services)
-   ("A" "All services" docker-compose-run-action-for-all-services)])
+   ("A" "All services" docker-compose-run-action-for-all-services)]
+  [:description docker-generic-action-description
+   :if-derived docker-compose-project-mode
+   ("T" "Restart" docker-compose-run-action-for-projects)])
 
 (transient-define-prefix docker-compose-rm ()
   "Transient for \"docker-compose rm\"."
@@ -271,8 +287,12 @@ SERVICE is read from the user when it is nil."
   "Transient for \"docker-compose start\"."
   :man-page "docker-compose start"
   ["Actions"
+   :if-not-derived docker-compose-project-mode
    ("S" "Start" docker-compose-run-action-for-services)
-   ("A" "All services" docker-compose-run-action-for-all-services)])
+   ("A" "All services" docker-compose-run-action-for-all-services)]
+  [:description docker-generic-action-description
+   :if-derived docker-compose-project-mode
+   ("S" "Start" docker-compose-run-action-for-projects)])
 
 (transient-define-prefix docker-compose-stop ()
   "Transient for \"docker-compose stop\"."
@@ -280,8 +300,12 @@ SERVICE is read from the user when it is nil."
   ["Arguments"
    ("t" docker-option-timeout)]
   ["Actions"
+   :if-not-derived docker-compose-project-mode
    ("O" "Stop" docker-compose-run-action-for-services)
-   ("A" "All services" docker-compose-run-action-for-all-services)])
+   ("A" "All services" docker-compose-run-action-for-all-services)]
+  [:description docker-generic-action-description
+   :if-derived docker-compose-project-mode
+   ("O" "Stop" docker-compose-run-action-for-projects)])
 
 (transient-define-prefix docker-compose-up ()
   "Transient for \"docker-compose up\"."
@@ -303,15 +327,23 @@ SERVICE is read from the user when it is nil."
   "Transient for \"docker-compose pause\"."
   :man-page "docker-compose pause"
   ["Actions"
+   :if-not-derived docker-compose-project-mode
    ("Z" "Pause" docker-compose-run-action-for-services)
-   ("A" "All services" docker-compose-run-action-for-all-services)])
+   ("A" "All services" docker-compose-run-action-for-all-services)]
+  [:description docker-generic-action-description
+   :if-derived docker-compose-project-mode
+   ("Z" "Pause" docker-compose-run-action-for-projects)])
 
 (transient-define-prefix docker-compose-unpause ()
   "Transient for \"docker-compose unpause\"."
   :man-page "docker-compose unpause"
   ["Actions"
+   :if-not-derived docker-compose-project-mode
    ("N" "Unpause" docker-compose-run-action-for-services)
-   ("A" "All services" docker-compose-run-action-for-all-services)])
+   ("A" "All services" docker-compose-run-action-for-all-services)]
+  [:description docker-generic-action-description
+   :if-derived docker-compose-project-mode
+   ("N" "Unpause" docker-compose-run-action-for-projects)])
 
 (docker-utils-define-transient-arguments docker-compose)
 
@@ -350,6 +382,162 @@ SERVICE is read from the user when it is nil."
     ("L" "Logs"       docker-compose-logs)
     ("R" "Run"        docker-compose-run)
     ("V" "Config"     docker-compose-config)]])
+
+;;; Projects
+
+(defconst docker-compose-project-columns
+  '((:name "Name" :width nil :sort nil)
+    (:name "Status" :width nil :sort nil)
+    (:name "Config files" :width nil :sort nil))
+  "Column specification for compose projects.
+
+\"docker compose ls\" takes no Go template, so the columns are fixed.")
+
+(defun docker-compose-project-status-face (status)
+  "Return the face of a project STATUS, such as \"exited(1), running(2)\".
+
+A project with a running container is up, one whose containers all exited is
+down."
+  (cond
+   ((s-contains-p "running" status) 'docker-face-status-up)
+   ((string-match-p "\\`exited([0-9]+)\\'" status) 'docker-face-status-down)
+   (t 'docker-face-status-other)))
+
+(aio-defun docker-compose-project-entries (&rest args)
+  "Return the compose projects data for `tabulated-list-entries'.
+
+ARGS are passed to \"docker compose ls\"."
+  (let ((data (aio-await (docker-compose-run-docker-compose-async "ls" args "--format" "json"))))
+    (--map (let-alist it
+             (list .Name (vector .Name
+                                 (propertize .Status 'font-lock-face (docker-compose-project-status-face .Status))
+                                 .ConfigFiles)))
+           (json-read-from-string data))))
+
+(aio-defun docker-compose-project-update-status-async ()
+  "Write the status to `docker-status-strings'."
+  (plist-put docker-status-strings :compose-projects "Projects")
+  (when (or (eq docker-show-status t) (and (eq docker-show-status 'local-only) (not (file-remote-p default-directory))))
+    (let* ((entries (aio-await (docker-compose-project-entries (docker-compose-project-ls-arguments))))
+           (running (--count (eq (docker-compose-project-status-face (aref (cadr it) 1)) 'docker-face-status-up)
+                             entries)))
+      (plist-put docker-status-strings
+                 :compose-projects
+                 (format "Projects (%s total, %s running)"
+                         (length entries)
+                         (propertize (number-to-string running) 'face 'docker-face-status-up)))
+      (transient--redisplay))))
+
+(add-hook 'docker-open-hook #'docker-compose-project-update-status-async)
+
+(aio-defun docker-compose-project-refresh ()
+  "Refresh the compose projects list."
+  (docker-utils-refresh-entries
+   (docker-compose-project-entries (docker-compose-project-ls-arguments))))
+
+(docker-utils-define-transient-arguments docker-compose-project-ls)
+
+(transient-define-prefix docker-compose-project-ls ()
+  "Transient for listing compose projects."
+  :man-page "docker-compose ls"
+  :value '("--all")
+  ["Arguments"
+   ("a" "All" "--all")
+   ("f" "Filter" "--filter " :class docker-option :multi-value repeat :history-key docker-compose-project-filter)]
+  ["Actions"
+   ("l" "List" tablist-revert)])
+
+(defconst docker-compose-project-selecting-arguments
+  '("--file " "--project-name " "--project-directory " "--env-file " "--profile ")
+  "Arguments of the `docker-compose' transient that choose the project.
+
+The actions on listed projects choose it with \"--project-name\" instead.")
+
+(defun docker-compose-project-arguments ()
+  "Return the `docker-compose' arguments that do not choose the project."
+  (-remove (lambda (arg)
+             (--some (string-prefix-p it arg) docker-compose-project-selecting-arguments))
+           (docker-compose-arguments)))
+
+(defun docker-compose-project-run (runner action args)
+  "Run \"`docker-compose-command' ACTION ARGS\" on each marked project.
+
+RUNNER is `docker-run-async' or one of its variants.  Return the list of
+its results."
+  (--map (funcall runner docker-compose-command (docker-compose-project-arguments)
+                  "--project-name" it action args)
+         (docker-utils-get-marked-items-ids)))
+
+(defun docker-compose-project-read-action ()
+  "Return the action of the current transient and its arguments, as a list.
+
+Signal an error when no project is listed."
+  ;; Checked here rather than in the async command, where the error would
+  ;; only reject a promise that nobody reads.
+  (docker-utils-ensure-items)
+  (list (-last-item (s-split "-" (symbol-name transient-current-command)))
+        (transient-args transient-current-command)))
+
+(aio-defun docker-compose-run-action-for-projects (action args)
+  "Run \"`docker-compose-command' ACTION ARGS\" on the marked projects.
+
+The list is refreshed once every project is done."
+  (interactive (docker-compose-project-read-action))
+  (let ((buffer (current-buffer)))
+    (aio-await (aio-all (docker-compose-project-run #'docker-run-async action args)))
+    (when (buffer-live-p buffer)
+      (with-current-buffer buffer
+        (tablist-revert)))))
+
+(defun docker-compose-run-action-with-buffer-for-projects (action args)
+  "Run \"`docker-compose-command' ACTION ARGS\" on the marked projects.
+
+Each project gets its own interactive buffer."
+  (interactive (docker-compose-project-read-action))
+  (docker-compose-project-run #'docker-run-async-with-buffer-interactive action args))
+
+(transient-define-prefix docker-compose-project-help ()
+  "Help transient for compose projects."
+  ["Compose projects help"
+   ("L" "Logs"    docker-compose-logs)
+   ("N" "Unpause" docker-compose-unpause)
+   ("O" "Stop"    docker-compose-stop)
+   ("S" "Start"   docker-compose-start)
+   ("T" "Restart" docker-compose-restart)
+   ("W" "Down"    docker-compose-down)
+   ("Z" "Pause"   docker-compose-pause)
+   ("l" "List"    docker-compose-project-ls)])
+
+(defvar docker-compose-project-mode-map
+  (let ((map (make-sparse-keymap)))
+    (define-key map "?" 'docker-compose-project-help)
+    (define-key map "L" 'docker-compose-logs)
+    (define-key map "N" 'docker-compose-unpause)
+    (define-key map "O" 'docker-compose-stop)
+    (define-key map "S" 'docker-compose-start)
+    (define-key map "T" 'docker-compose-restart)
+    (define-key map "W" 'docker-compose-down)
+    (define-key map "Z" 'docker-compose-pause)
+    (define-key map "l" 'docker-compose-project-ls)
+    map)
+  "Keymap for `docker-compose-project-mode'.")
+
+;;;###autoload (autoload 'docker-compose-projects "docker-compose" nil t)
+(defun docker-compose-projects ()
+  "List compose projects."
+  (interactive)
+  (docker-utils-pop-to-buffer "*docker-compose-projects*")
+  (docker-compose-project-mode)
+  (tablist-revert))
+
+(define-derived-mode docker-compose-project-mode tabulated-list-mode "Compose Projects Menu"
+  "Major mode for handling a list of compose projects."
+  (setq tabulated-list-format (docker-utils-columns-list-format docker-compose-project-columns))
+  (setq tabulated-list-padding 2)
+  (setq tabulated-list-sort-key '("Name" . nil))
+  (add-hook 'tabulated-list-revert-hook 'docker-compose-project-refresh nil t)
+  (docker-utils-fit-columns)
+  (tablist-minor-mode))
 
 (provide 'docker-compose)
 

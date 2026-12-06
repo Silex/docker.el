@@ -6,6 +6,7 @@
 
 ;;; Code:
 (require 'ert)
+(require 'docker-compose)
 (require 'docker-container)
 (require 'docker-context)
 (require 'docker-image)
@@ -74,7 +75,8 @@
         (should-not unmarked)))))
 
 (ert-deftest docker-resources-test-list-transient-is-bound ()
-  (dolist (entry '((docker-container-mode-map . docker-container-ls)
+  (dolist (entry '((docker-compose-project-mode-map . docker-compose-project-ls)
+                   (docker-container-mode-map . docker-container-ls)
                    (docker-context-mode-map . docker-context-ls)
                    (docker-image-mode-map . docker-image-ls)
                    (docker-network-mode-map . docker-network-ls)
@@ -84,7 +86,8 @@
 (ert-deftest docker-resources-test-modes-fit-the-entries-already-listed ()
   ;; Running a list command again enables the mode over the entries of the
   ;; previous run, which are printed until docker answers.
-  (pcase-dolist (`(,mode . ,columns) '((docker-container-mode . docker-container-columns)
+  (pcase-dolist (`(,mode . ,columns) '((docker-compose-project-mode . docker-compose-project-columns)
+                                       (docker-container-mode . docker-container-columns)
                                        (docker-context-mode . docker-context-columns)
                                        (docker-image-mode . docker-image-columns)
                                        (docker-image-history-mode . docker-image-history-columns)

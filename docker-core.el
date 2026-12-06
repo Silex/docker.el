@@ -38,7 +38,7 @@
 (defvar docker-open-hook nil
   "Called when `docker' transient is opened.")
 
-(defvar docker-status-strings '(:containers "" :images "" :networks "" :volumes "" :contexts "")
+(defvar docker-status-strings '(:containers "" :images "" :networks "" :volumes "" :contexts "" :compose-projects "")
   "Plist of statuses for `docker' transient.")
 
 (defcustom docker-show-status 'local-only
@@ -158,14 +158,15 @@ suits the commands that are not interactive."
    (5 "Tc" "TLS certificate" "--tlscert " docker-read-certificate :class docker-option)
    (5 "Tk" "TLS key" "--tlskey " docker-read-certificate :class docker-option)
    (5 "l" "Log level" "--log-level " docker-read-log-level :class docker-option)]
-  ["Docker"
+  ["Resources"
    ("c" (lambda () (plist-get docker-status-strings :containers)) docker-containers)
    ("i" (lambda () (plist-get docker-status-strings :images))     docker-images)
    ("n" (lambda () (plist-get docker-status-strings :networks))   docker-networks)
    ("v" (lambda () (plist-get docker-status-strings :volumes))    docker-volumes)
    ("x" (lambda () (plist-get docker-status-strings :contexts))   docker-contexts)]
-  ["Other"
-   ("C" "Compose" docker-compose)]
+  ["Compose"
+   ("p" (lambda () (plist-get docker-status-strings :compose-projects)) docker-compose-projects)
+   ("C" "Commands" docker-compose)]
   (interactive)
   (run-hooks 'docker-open-hook)
   (transient-setup 'docker))

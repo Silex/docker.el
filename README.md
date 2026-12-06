@@ -58,9 +58,12 @@ Then select an action and follow the instructions.
 - docker network: rm
 - docker volume: rm
 - docker context: inspect, ls, rm, use
-- docker-compose: build, config, create, down, exec, logs, pause, pull, push, remove, restart, run, start, stop, unpause, up
+- docker-compose: build, config, create, down, exec, logs, ls, pause, pull, push, remove, restart, run, start, stop, unpause, up
 
 You can also enter `dired` or open a file inside a container or volume.
+
+The compose project list (`p` in `M-x docker`) runs down, logs, pause, restart, start, stop and
+unpause on the marked projects, without visiting their compose files.
 
 ## Customizations
 
