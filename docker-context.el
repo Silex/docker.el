@@ -123,7 +123,7 @@ and the entry is fontified with the docker-face-active face."
     (let* ((entries (aio-await (docker-context-entries-propertized (docker-context-ls-arguments)))))
       (plist-put docker-status-strings
                  :contexts
-                 (format "Context (%s total)" (number-to-string (length entries))))
+                 (format "Contexts (%s total)" (number-to-string (length entries))))
       (transient--redisplay))))
 
 (add-hook 'docker-open-hook #'docker-context-update-status-async)
