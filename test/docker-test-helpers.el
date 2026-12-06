@@ -9,6 +9,7 @@
 (require 'cl-lib)
 (require 'dash)
 (require 'ert)
+(require 'tablist)
 (require 'tramp)
 
 (defmacro docker-test-with-docker (reply calls &rest body)
@@ -40,6 +41,19 @@ so there FILE must be NAME and HOP must be registered as a proxy."
         (should (equal file name))
         (should (member (concat (substring hop 0 -1) ":") (mapcar #'caddr tramp-default-proxies-alist))))
     (should (equal file (concat hop (substring name 1))))))
+
+;; Marks are read from the buffer, since `tablist-get-marked-items' returns the
+;; entry at point when nothing is marked.
+(defun docker-test-marked-ids ()
+  "Return the ids of the entries marked in the current list buffer."
+  (save-excursion
+    (goto-char (point-min))
+    (let (ids)
+      (while (not (eobp))
+        (when (eq (char-after) tablist-marker-char)
+          (push (tabulated-list-get-id) ids))
+        (forward-line))
+      (nreverse ids))))
 
 (provide 'docker-test-helpers)
 

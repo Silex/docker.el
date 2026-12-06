@@ -185,6 +185,22 @@
     (tablist-shrink-column 0 3)
     (should (equal (docker-utils-test-widths ["redis:8.8" "Up 2 days" "redis-1"]) '(12 9 7)))))
 
+;; Marks need room on the left of each line.
+(ert-deftest docker-utils-test-mark-entries-tests-the-whole-row ()
+  (docker-utils-test-with-list '((:name "Id") (:name "Status"))
+    (setq tabulated-list-padding 2)
+    (tablist-minor-mode)
+    (setq tabulated-list-entries '(("a" ["a" "Up"]) ("b" ["b" "Exited"]) ("c" ["c" "Exited"])))
+    (tabulated-list-print)
+    (goto-char (point-min))
+    (tablist-put-mark)
+    (let (seen)
+      (docker-utils-mark-entries (lambda (id columns)
+                                   (push id seen)
+                                   (equal (aref columns 1) "Exited")))
+      (should (equal (nreverse seen) '("a" "b" "c"))))
+    (should (equal (docker-test-marked-ids) '("b" "c")))))
+
 (ert-deftest docker-utils-test-columns-setter-converts-a-list ()
   (let ((symbol (make-symbol "docker-utils-test-columns")))
     (docker-utils-columns-setter symbol '(("Id" 16 "{{ json .ID }}" nil nil)))

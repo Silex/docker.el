@@ -246,21 +246,27 @@ symbol the matching docker-X-dangling-p predicate looks for."
   (list (propertize (car entry) property t)
         (apply #'vector (--map (propertize it 'font-lock-face face) (cadr entry)))))
 
-(defun docker-utils-mark-dangling (predicate)
+(defun docker-utils-mark-entries (predicate)
   "Mark the entries of the current buffer that satisfy PREDICATE.
 
-PREDICATE is called with the tabulated list id of each entry.  Lines carrying
-no id, such as the header when `tabulated-list-use-header-line' is nil, are
-skipped.  Any user marks are cleared first, and any tablist filter applied to
-the buffer is respected."
+PREDICATE is called with the tabulated list id and the column vector of each
+entry.  Lines carrying no id, such as the header when
+`tabulated-list-use-header-line' is nil, are skipped.  Any user marks are
+cleared first, and any tablist filter applied to the buffer is respected."
   (tablist-unmark-all-marks)
   (save-excursion
     (goto-char (point-min))
     (while (not (eobp))
       (let ((id (tabulated-list-get-id)))
-        (when (and id (funcall predicate id))
+        (when (and id (funcall predicate id (tabulated-list-get-entry)))
           (tablist-put-mark)))
       (forward-line))))
+
+(defun docker-utils-mark-dangling (predicate)
+  "Mark the entries of the current buffer whose id satisfies PREDICATE.
+
+See `docker-utils-mark-entries'."
+  (docker-utils-mark-entries (lambda (id _columns) (funcall predicate id))))
 
 ;; Absent before Emacs 29, where hops always stay in the file name.
 (defvar tramp-show-ad-hoc-proxies)
