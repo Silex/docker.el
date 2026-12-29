@@ -251,7 +251,7 @@ SERVICE is read from the user when it is nil."
    ("A" "All services" docker-compose-run-action-for-all-services)]
   [:description docker-generic-action-description
    :if-derived docker-compose-project-mode
-   ("T" "Restart" docker-compose-run-action-for-projects)])
+   ("R" "Restart" docker-compose-run-action-for-projects)])
 
 (transient-define-prefix docker-compose-rm ()
   "Transient for \"docker-compose rm\"."
@@ -332,7 +332,7 @@ SERVICE is read from the user when it is nil."
    ("A" "All services" docker-compose-run-action-for-all-services)]
   [:description docker-generic-action-description
    :if-derived docker-compose-project-mode
-   ("Z" "Pause" docker-compose-run-action-for-projects)])
+   ("P" "Pause" docker-compose-run-action-for-projects)])
 
 (transient-define-prefix docker-compose-unpause ()
   "Transient for \"docker-compose unpause\"."
@@ -502,10 +502,10 @@ Each project gets its own interactive buffer."
    ("L" "Logs"    docker-compose-logs)
    ("N" "Unpause" docker-compose-unpause)
    ("O" "Stop"    docker-compose-stop)
+   ("P" "Pause"   docker-compose-pause)
+   ("R" "Restart" docker-compose-restart)
    ("S" "Start"   docker-compose-start)
-   ("T" "Restart" docker-compose-restart)
    ("W" "Down"    docker-compose-down)
-   ("Z" "Pause"   docker-compose-pause)
    ("l" "List"    docker-compose-project-ls)])
 
 (defvar docker-compose-project-mode-map
@@ -514,10 +514,10 @@ Each project gets its own interactive buffer."
     (define-key map "L" 'docker-compose-logs)
     (define-key map "N" 'docker-compose-unpause)
     (define-key map "O" 'docker-compose-stop)
+    (define-key map "P" 'docker-compose-pause)
+    (define-key map "R" 'docker-compose-restart)
     (define-key map "S" 'docker-compose-start)
-    (define-key map "T" 'docker-compose-restart)
     (define-key map "W" 'docker-compose-down)
-    (define-key map "Z" 'docker-compose-pause)
     (define-key map "l" 'docker-compose-project-ls)
     map)
   "Keymap for `docker-compose-project-mode'.")
