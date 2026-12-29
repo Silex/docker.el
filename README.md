@@ -71,10 +71,10 @@ into a buffer. From a Dockerfile buffer it preselects that file.
 ## Customizations
 
 Thanks to [transient](https://github.com/magit/transient), all the transients arguments can be set temporarily or
-permanently. See https://magit.vc/manual/transient/Saving-Values.html#Saving-Values for more information.
+permanently. See https://docs.magit.vc/transient/Saving-Values.html#Saving-Values for more information.
 
 There are also hidden items (e.g on `M-x docker` where you could specify the host or TLS settings), see
-https://magit.vc/manual/transient/Enabling-and-Disabling-Suffixes.html for more information.
+https://docs.magit.vc/transient/Enabling-and-Disabling-Suffixes.html for more information.
 
 Pressing the key of an option that is already set opens its current value for editing; clearing
 the input unsets it. Options docker accepts several times (`-e`, `-v`, `--mount`, `-p`,
