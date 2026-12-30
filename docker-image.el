@@ -147,10 +147,8 @@ propertized so that `docker-image-dangling-p' is non-nil for it."
 
 (aio-defun docker-image-entries (&rest args)
   "Return the docker images data for `tabulated-list-entries'."
-  (let* ((fmt (docker-utils-make-format-string docker-image-id-template docker-image-columns))
-         (data (aio-await (docker-run-docker-async "image" "ls" args (format "--format=\"%s\"" fmt))))
-         (lines (s-split "\n" data t)))
-    (--map (docker-image-make-id (docker-utils-parse docker-image-columns it)) lines)))
+  (-map #'docker-image-make-id
+        (aio-await (docker-list-entries docker-image-columns docker-image-id-template (list "image" "ls" args)))))
 
 (aio-defun docker-image-entries-propertized (&rest args)
   "Return the propertized docker images data for `tabulated-list-entries'.
@@ -200,12 +198,11 @@ and the entry is fontified with the docker-face-dangling face."
 (defvar-local docker-image-history-args nil
   "Arguments used by the current history buffer.")
 
-(aio-defun docker-image-history-entries (image &rest args)
-  "Return the docker image history data for `tabulated-list-entries'."
-  (let* ((fmt (docker-utils-make-format-string docker-image-history-id-template docker-image-history-columns))
-         (data (aio-await (docker-run-docker-async "image" "history" args (format "--format=\"%s\"" fmt) image)))
-         (lines (s-split "\n" data t)))
-    (-map (-partial #'docker-utils-parse docker-image-history-columns) lines)))
+(defun docker-image-history-entries (image &rest args)
+  "Return a promise with the history of IMAGE for `tabulated-list-entries'.
+
+ARGS are passed to \"docker image history\"."
+  (docker-list-entries docker-image-history-columns docker-image-history-id-template (list "image" "history" args) image))
 
 (aio-defun docker-image-history-refresh ()
   "Refresh the image history list."

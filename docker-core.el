@@ -84,6 +84,16 @@ BODY is only evaluated when `docker-show-status-p' is non-nil, and may use
   "Execute \"`docker-command' ARGS\" and display output in a non-interactive buffer."
   (apply #'docker-run-async-with-buffer-noninteractive docker-command (docker-arguments) args))
 
+(aio-defun docker-list-entries (columns id-template args &optional name)
+  "Return a promise with the rows of a docker listing command.
+
+The command is \"`docker-command' ARGS --format=FORMAT NAME\", where FORMAT
+extracts ID-TEMPLATE and COLUMNS, the value of docker-X-columns.  The rows are
+parsed into `tabulated-list-entries' entries by `docker-utils-parse'."
+  (let* ((fmt (docker-utils-make-format-string id-template columns))
+         (data (aio-await (docker-run-docker-async args (format "--format=\"%s\"" fmt) name))))
+    (--map (docker-utils-parse columns it) (s-split "\n" data t))))
+
 (defun docker-get-transient-action ()
   "Extract the action out of `transient-current-command'."
   (s-replace "-" " " (s-chop-prefix "docker-" (symbol-name transient-current-command))))

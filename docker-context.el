@@ -86,10 +86,8 @@ property."
 
 (aio-defun docker-context-entries (&rest args)
   "Return the docker contexts data for `tabulated-list-entries'."
-  (let* ((fmt (docker-utils-make-format-string docker-context-id-template docker-context-columns))
-         (data (aio-await (docker-run-docker-async "context" "ls" args (format "--format=\"%s\"" fmt))))
-         (lines (s-split "\n" data t)))
-    (--map (docker-context-make-id (docker-utils-parse docker-context-columns it)) lines)))
+  (-map #'docker-context-make-id
+        (aio-await (docker-list-entries docker-context-columns docker-context-id-template (list "context" "ls" args)))))
 
 (aio-defun docker-context-entries-propertized (&rest args)
   "Return the propertized docker contexts data for `tabulated-list-entries'."

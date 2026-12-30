@@ -70,12 +70,11 @@ transforms the displayed value from string to string."
 
 (defalias 'docker-network-inspect 'docker-inspect)
 
-(aio-defun docker-network-entries (&rest args)
-  "Return the docker networks data for `tabulated-list-entries'."
-  (let* ((fmt (docker-utils-make-format-string docker-network-id-template docker-network-columns))
-         (data (aio-await (docker-run-docker-async "network" "ls" args (format "--format=\"%s\"" fmt))))
-         (lines (s-split "\n" data t)))
-    (-map (-partial #'docker-utils-parse docker-network-columns) lines)))
+(defun docker-network-entries (&rest args)
+  "Return a promise with the docker networks data for `tabulated-list-entries'.
+
+ARGS are passed to \"docker network ls\"."
+  (docker-list-entries docker-network-columns docker-network-id-template (list "network" "ls" args)))
 
 (aio-defun docker-network-entries-propertized (&rest args)
   "Return the propertized docker networks data for `tabulated-list-entries'."

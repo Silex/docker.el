@@ -130,12 +130,11 @@ When READ-SHELL-NAME is non-nil, read the shell name instead."
    (t
     'docker-face-status-other)))
 
-(aio-defun docker-container-entries (&rest args)
-  "Return the docker containers data for `tabulated-list-entries'."
-  (let* ((fmt (docker-utils-make-format-string docker-container-id-template docker-container-columns))
-         (data (aio-await (docker-run-docker-async "container" "ls" args (format "--format=\"%s\"" fmt))))
-         (lines (s-split "\n" data t)))
-    (-map (-partial #'docker-utils-parse docker-container-columns) lines)))
+(defun docker-container-entries (&rest args)
+  "Return a promise with the docker containers data for `tabulated-list-entries'.
+
+ARGS are passed to \"docker container ls\"."
+  (docker-list-entries docker-container-columns docker-container-id-template (list "container" "ls" args)))
 
 (aio-defun docker-container-entries-propertized (&rest args)
   "Return the propertized docker containers data for `tabulated-list-entries'."

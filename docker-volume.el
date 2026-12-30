@@ -68,12 +68,11 @@ transforms the displayed value from string to string."
 
 (defalias 'docker-volume-inspect 'docker-inspect)
 
-(aio-defun docker-volume-entries (&rest args)
-  "Return the docker volumes data for `tabulated-list-entries'."
-  (let* ((fmt (docker-utils-make-format-string docker-volume-id-template docker-volume-columns))
-         (data (aio-await (docker-run-docker-async "volume" "ls" args (format "--format=\"%s\"" fmt))))
-         (lines (s-split "\n" data t)))
-    (-map (-partial #'docker-utils-parse docker-volume-columns) lines)))
+(defun docker-volume-entries (&rest args)
+  "Return a promise with the docker volumes data for `tabulated-list-entries'.
+
+ARGS are passed to \"docker volume ls\"."
+  (docker-list-entries docker-volume-columns docker-volume-id-template (list "volume" "ls" args)))
 
 (aio-defun docker-volume-entries-propertized (&rest args)
   "Return the propertized docker volumes data for `tabulated-list-entries'."
