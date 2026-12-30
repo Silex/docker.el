@@ -451,7 +451,9 @@ When READ-SHELL is not nil, ask the user for the shell."
   (docker-utils-ensure-items)
   (docker-container--with-transient-user
     (--each (docker-utils-get-marked-items-ids)
-      (docker-container-find-directory it path))))
+      ;; Opening makes the new buffer current, and the next container's path is
+      ;; built on top of the current buffer's directory.
+      (save-current-buffer (docker-container-find-directory it path)))))
 
 (defun docker-container-find-file-selection (path)
   "Run `docker-container-find-file' for PATH on the containers selection."
@@ -459,7 +461,9 @@ When READ-SHELL is not nil, ask the user for the shell."
   (docker-utils-ensure-items)
   (docker-container--with-transient-user
     (--each (docker-utils-get-marked-items-ids)
-      (docker-container-find-file it path))))
+      ;; Opening makes the new buffer current, and the next container's path is
+      ;; built on top of the current buffer's directory.
+      (save-current-buffer (docker-container-find-file it path)))))
 
 (aio-defun docker-container-rename-selection ()
   "Rename containers."

@@ -381,6 +381,28 @@
           (kill-buffer buffer)))
       (should (equal (nreverse directories) '("/docker:web:/" "/docker:db:/"))))))
 
+(ert-deftest docker-container-test-find-selections-build-each-path-from-the-list ()
+  (dolist (entry '((docker-container-find-file-selection find-file "/etc/hosts")
+                   (docker-container-find-directory-selection dired "/etc/")))
+    (let (opened buffers)
+      (unwind-protect
+          (with-temp-buffer
+            (setq default-directory "/tmp/")
+            (cl-letf (((symbol-function 'docker-container-assert-tramp-docker) #'ignore)
+                      ((symbol-function 'docker-utils-ensure-items) #'ignore)
+                      ((symbol-function 'docker-utils-get-marked-items-ids)
+                       (lambda () '("web" "db")))
+                      ;; Like the real commands, make a buffer on another host current.
+                      ((symbol-function (nth 1 entry))
+                       (lambda (name)
+                         (push name opened)
+                         (push (set-buffer (generate-new-buffer "opened")) buffers)
+                         (setq default-directory "/ssh:other:/"))))
+              (funcall (car entry) (nth 2 entry))))
+        (mapc #'kill-buffer buffers))
+      (should (equal (nreverse opened)
+                     (list (concat "/docker:web:" (nth 2 entry)) (concat "/docker:db:" (nth 2 entry))))))))
+
 (ert-deftest docker-container-test-status-face ()
   (should (equal (docker-container-status-face "Up 3 hours") 'docker-face-status-up))
   (should (equal (docker-container-status-face "Exited (0) 3 hours ago") 'docker-face-status-down))
