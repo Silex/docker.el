@@ -528,12 +528,7 @@ Each project gets its own interactive buffer."
 
 (define-derived-mode docker-compose-project-mode tabulated-list-mode "Compose Projects Menu"
   "Major mode for handling a list of compose projects."
-  (setq tabulated-list-format (docker-utils-columns-list-format docker-compose-project-columns))
-  (setq tabulated-list-padding 2)
-  (setq tabulated-list-sort-key '("Name" . nil))
-  (add-hook 'tabulated-list-revert-hook 'docker-compose-project-refresh nil t)
-  (docker-utils-fit-columns)
-  (tablist-minor-mode))
+  (docker-utils-setup-list docker-compose-project-columns '("Name" . nil) #'docker-compose-project-refresh))
 
 (provide 'docker-compose)
 

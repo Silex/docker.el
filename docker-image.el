@@ -476,21 +476,11 @@ See `docker-image-run-default-args' and `docker-image-run-custom-args'."
 
 (define-derived-mode docker-image-mode tabulated-list-mode "Images Menu"
   "Major mode for handling a list of docker images."
-  (setq tabulated-list-format (docker-utils-columns-list-format docker-image-columns))
-  (setq tabulated-list-padding 2)
-  (setq tabulated-list-sort-key docker-image-default-sort-key)
-  (add-hook 'tabulated-list-revert-hook 'docker-image-refresh nil t)
-  (docker-utils-fit-columns)
-  (tablist-minor-mode))
+  (docker-utils-setup-list docker-image-columns docker-image-default-sort-key #'docker-image-refresh))
 
 (define-derived-mode docker-image-history-mode tabulated-list-mode "Image History"
   "Major mode for handling docker image history."
-  (setq tabulated-list-format (docker-utils-columns-list-format docker-image-history-columns))
-  (setq tabulated-list-padding 2)
-  (setq tabulated-list-sort-key docker-image-history-default-sort-key)
-  (add-hook 'tabulated-list-revert-hook 'docker-image-history-refresh nil t)
-  (docker-utils-fit-columns)
-  (tablist-minor-mode))
+  (docker-utils-setup-list docker-image-history-columns docker-image-history-default-sort-key #'docker-image-history-refresh))
 
 (provide 'docker-image)
 

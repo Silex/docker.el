@@ -171,12 +171,7 @@ and the entry is fontified with the docker-face-dangling face."
 
 (define-derived-mode docker-network-mode tabulated-list-mode "Networks Menu"
   "Major mode for handling a list of docker networks."
-  (setq tabulated-list-format (docker-utils-columns-list-format docker-network-columns))
-  (setq tabulated-list-padding 2)
-  (setq tabulated-list-sort-key docker-network-default-sort-key)
-  (add-hook 'tabulated-list-revert-hook 'docker-network-refresh nil t)
-  (docker-utils-fit-columns)
-  (tablist-minor-mode))
+  (docker-utils-setup-list docker-network-columns docker-network-default-sort-key #'docker-network-refresh))
 
 (provide 'docker-network)
 

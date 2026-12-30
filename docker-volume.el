@@ -186,12 +186,7 @@ and the entry is fontified with the docker-face-dangling face."
 
 (define-derived-mode docker-volume-mode tabulated-list-mode "Volumes Menu"
   "Major mode for handling a list of docker volumes."
-  (setq tabulated-list-format (docker-utils-columns-list-format docker-volume-columns))
-  (setq tabulated-list-padding 2)
-  (setq tabulated-list-sort-key docker-volume-default-sort-key)
-  (add-hook 'tabulated-list-revert-hook 'docker-volume-refresh nil t)
-  (docker-utils-fit-columns)
-  (tablist-minor-mode))
+  (docker-utils-setup-list docker-volume-columns docker-volume-default-sort-key #'docker-volume-refresh))
 
 (provide 'docker-volume)
 

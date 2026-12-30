@@ -376,6 +376,18 @@ their width."
           (plist-put props :docker-fit fit)))))
   (tabulated-list-init-header))
 
+(defun docker-utils-setup-list (columns sort-key refresh)
+  "Set up the current buffer as a list with COLUMNS, sorted by SORT-KEY.
+
+COLUMNS is the value of docker-X-columns.  REFRESH is the function updating
+the entries when the buffer is reverted."
+  (setq tabulated-list-format (docker-utils-columns-list-format columns))
+  (setq tabulated-list-padding 2)
+  (setq tabulated-list-sort-key sort-key)
+  (add-hook 'tabulated-list-revert-hook refresh nil t)
+  (docker-utils-fit-columns)
+  (tablist-minor-mode))
+
 (defun docker-utils-make-format-string (id-template column-spec)
   "Make the format string to pass to docker-ls commands.
 

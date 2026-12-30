@@ -165,12 +165,7 @@ exist: `docker-context-ls-arguments' reads its default value on every refresh."
 
 (define-derived-mode docker-context-mode tabulated-list-mode "Contexts Menu"
   "Major mode for handling a list of docker contexts."
-  (setq tabulated-list-format (docker-utils-columns-list-format docker-context-columns))
-  (setq tabulated-list-padding 2)
-  (setq tabulated-list-sort-key docker-context-default-sort-key)
-  (add-hook 'tabulated-list-revert-hook 'docker-context-refresh nil t)
-  (docker-utils-fit-columns)
-  (tablist-minor-mode))
+  (docker-utils-setup-list docker-context-columns docker-context-default-sort-key #'docker-context-refresh))
 
 (provide 'docker-context)
 

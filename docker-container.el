@@ -776,12 +776,7 @@ and displayed once the command finishes."
 
 (define-derived-mode docker-container-mode tabulated-list-mode "Containers Menu"
   "Major mode for handling a list of docker containers."
-  (setq tabulated-list-format (docker-utils-columns-list-format docker-container-columns))
-  (setq tabulated-list-padding 2)
-  (setq tabulated-list-sort-key docker-container-default-sort-key)
-  (add-hook 'tabulated-list-revert-hook 'docker-container-refresh nil t)
-  (docker-utils-fit-columns)
-  (tablist-minor-mode))
+  (docker-utils-setup-list docker-container-columns docker-container-default-sort-key #'docker-container-refresh))
 
 (provide 'docker-container)
 
