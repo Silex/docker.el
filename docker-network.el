@@ -25,7 +25,6 @@
 (require 's)
 (require 'aio)
 (require 'dash)
-(require 'json)
 (require 'tablist)
 (require 'transient)
 
