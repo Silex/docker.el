@@ -106,14 +106,16 @@ Only complete files matching PREDICATE, if non-nil."
   (docker-compose-read-files prompt initial-input history
                              (lambda (file) (or (directory-name-p file) (string-match-p "\\.ya?ml\\'" file)))))
 
+(defun docker-compose-get-transient-action-and-args ()
+  "Return the action of the current transient and its arguments, as a list."
+  (list (-last-item (s-split "-" (symbol-name transient-current-command)))
+        (transient-args transient-current-command)))
+
 (aio-defun docker-compose-run-action-for-services (action args services)
   "Run \"docker-compose ACTION ARGS SERVICES\".
 
 SERVICES is read from the user when it is nil."
-  (interactive (list
-                (-last-item (s-split "-" (symbol-name transient-current-command)))
-                (transient-args transient-current-command)
-                nil))
+  (interactive (append (docker-compose-get-transient-action-and-args) '(nil)))
   (let ((services (or services (aio-await (docker-compose-read-services-names)))))
     (docker-compose-run-docker-compose-async-with-buffer action args services)))
 
@@ -122,20 +124,15 @@ SERVICES is read from the user when it is nil."
 
 (defun docker-compose-run-action-for-all-services (action args)
   "Run \"docker-compose ACTION ARGS\"."
-  (interactive (list
-                (-last-item (s-split "-" (symbol-name transient-current-command)))
-                (transient-args transient-current-command)))
+  (interactive (docker-compose-get-transient-action-and-args))
   (docker-compose-run-docker-compose-async-with-buffer action args))
 
 (aio-defun docker-compose-run-action-with-command (action args service command)
   "Run \"docker-compose ACTION ARGS SERVICE COMMAND\".
 
 SERVICE is read from the user when it is nil."
-  (interactive (list
-                (-last-item (s-split "-" (symbol-name transient-current-command)))
-                (transient-args transient-current-command)
-                nil
-                (docker-utils-read-string "Command: " 'docker-container-command)))
+  (interactive (append (docker-compose-get-transient-action-and-args)
+                       (list nil (docker-utils-read-string "Command: " 'docker-container-command))))
   (let ((service (or service (aio-await (docker-compose-read-service-name)))))
     (docker-compose-run-docker-compose-async-with-buffer action args service command)))
 
@@ -471,8 +468,7 @@ Signal an error when no project is listed."
   ;; Checked here rather than in the async command, where the error would
   ;; only reject a promise that nobody reads.
   (docker-utils-ensure-items)
-  (list (-last-item (s-split "-" (symbol-name transient-current-command)))
-        (transient-args transient-current-command)))
+  (docker-compose-get-transient-action-and-args))
 
 (aio-defun docker-compose-run-action-for-projects (action args)
   "Run \"`docker-compose-command' ACTION ARGS\" on the marked projects.

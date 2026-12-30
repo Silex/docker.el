@@ -617,8 +617,7 @@ See `docker-container-exec-default-args' and
 
 With -f in ARGS the output streams into the buffer; otherwise it is collected
 and displayed once the command finishes."
-  (interactive (list (docker-get-transient-action)
-                     (transient-args transient-current-command)))
+  (interactive (docker-get-transient-action-and-args))
   (if (member "-f" args)
       (docker-generic-action-with-buffer-noninteractive action args)
     (aio-wait-for (docker-generic-action-with-buffer action args))))

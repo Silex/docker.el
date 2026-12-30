@@ -98,6 +98,10 @@ parsed into `tabulated-list-entries' entries by `docker-utils-parse'."
   "Extract the action out of `transient-current-command'."
   (s-replace "-" " " (s-chop-prefix "docker-" (symbol-name transient-current-command))))
 
+(defun docker-get-transient-action-and-args ()
+  "Return the action of the current transient and its arguments, as a list."
+  (list (docker-get-transient-action) (transient-args transient-current-command)))
+
 (defun docker-generic-action-description ()
   "Make the actions description for the selected items."
   (let ((items (s-join ", " (docker-utils-get-marked-items-ids))))
@@ -107,8 +111,7 @@ parsed into `tabulated-list-entries' entries by `docker-utils-parse'."
 
 (aio-defun docker-generic-action (action args)
   "Run \"`docker-command' ACTION ARGS\" on each of the selected items."
-  (interactive (list (docker-get-transient-action)
-                     (transient-args transient-current-command)))
+  (interactive (docker-get-transient-action-and-args))
   (let* ((ids (docker-utils-get-marked-items-ids))
          (promises (--map (docker-run-docker-async action args it) ids)))
     (aio-await (aio-all promises))
@@ -116,22 +119,19 @@ parsed into `tabulated-list-entries' entries by `docker-utils-parse'."
 
 (aio-defun docker-generic-action-multiple-ids (action args)
   "Same as `docker-generic-action', but group selection ids into a single command."
-  (interactive (list (docker-get-transient-action)
-                     (transient-args transient-current-command)))
+  (interactive (docker-get-transient-action-and-args))
   (aio-await (docker-run-docker-async action args (docker-utils-get-marked-items-ids)))
   (tablist-revert))
 
 (defun docker-generic-action-with-buffer-interactive (action args)
   "Run \"`docker-command' ACTION ARGS\" and print output in an interactive buffer."
-  (interactive (list (docker-get-transient-action)
-                     (transient-args transient-current-command)))
+  (interactive (docker-get-transient-action-and-args))
   (--each (docker-utils-get-marked-items-ids)
     (docker-run-docker-async-with-buffer-interactive (s-split " " action) args it)))
 
 (defun docker-generic-action-with-buffer-noninteractive (action args)
   "Run \"`docker-command' ACTION ARGS\" and print output in a non-interactive buffer."
-  (interactive (list (docker-get-transient-action)
-                     (transient-args transient-current-command)))
+  (interactive (docker-get-transient-action-and-args))
   (--each (docker-utils-get-marked-items-ids)
     (docker-run-docker-async-with-buffer-noninteractive (s-split " " action) args it)))
 
@@ -140,8 +140,7 @@ parsed into `tabulated-list-entries' entries by `docker-utils-parse'."
 
 All output is collected before it is displayed, standard error included, which
 suits the commands that are not interactive."
-  (interactive (list (docker-get-transient-action)
-                     (transient-args transient-current-command)))
+  (interactive (docker-get-transient-action-and-args))
   (--each (docker-utils-get-marked-items-ids)
     (let* ((id it)
            ;; The shell merges the streams, which keeps the lines in the order
