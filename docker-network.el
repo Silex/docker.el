@@ -48,13 +48,7 @@ This should be a cons cell (NAME . FLIP) where
 NAME is a string matching one of the column names
 and FLIP is a boolean to specify the sort order."
   :group 'docker-network
-  :type '(cons (string :tag "Column Name"
-                       :validate (lambda (widget)
-                                   (unless (--any-p (equal (plist-get it :name) (widget-value widget)) docker-network-columns)
-                                     (widget-put widget :error "Default Sort Key must match a column name")
-                                     widget)))
-               (choice (const :tag "Ascending" nil)
-                       (const :tag "Descending" t))))
+  :type (docker-utils-sort-key-type 'docker-network-columns))
 
 (defcustom docker-network-columns
   '((:name "Network ID" :width nil :template "{{ json .ID }}" :sort nil :format nil)
@@ -72,14 +66,7 @@ transforms the displayed value from string to string."
   :group 'docker-network
   :set 'docker-utils-columns-setter
   :get 'docker-utils-columns-getter
-  :type '(repeat (list :tag "Column"
-                       (string :tag "Name")
-                       (choice :tag "Width"
-                               (const :tag "Fit contents" nil)
-                               (integer :tag "Fixed"))
-                       (string :tag "Template")
-                       (sexp :tag "Sort function")
-                       (sexp :tag "Format function"))))
+  :type docker-utils-columns-type)
 
 (defalias 'docker-network-inspect 'docker-inspect)
 

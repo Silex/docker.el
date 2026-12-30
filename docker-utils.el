@@ -308,6 +308,32 @@ appended, and a DIRECTORY already using sudo is returned unchanged."
   "Sort A and B by image size."
   (< (docker-utils-human-size-to-bytes a) (docker-utils-human-size-to-bytes b)))
 
+(defconst docker-utils-columns-type
+  '(repeat (list :tag "Column"
+                (string :tag "Name")
+                (choice :tag "Width"
+                        (const :tag "Fit contents" nil)
+                        (integer :tag "Fixed"))
+                (string :tag "Template")
+                (sexp :tag "Sort function")
+                (sexp :tag "Format function")))
+  "Customization type of the docker-X-columns options.
+
+`docker-utils-columns-setter' and `docker-utils-columns-getter' convert to and
+from it.")
+
+(defun docker-utils-sort-key-type (columns)
+  "Return the customization type of a sort key naming one of COLUMNS.
+
+COLUMNS is the symbol of a docker-X-columns option."
+  `(cons (string :tag "Column Name"
+                 :validate (lambda (widget)
+                             (unless (--any-p (equal (plist-get it :name) (widget-value widget)) ,columns)
+                               (widget-put widget :error "Default Sort Key must match a column name")
+                               widget)))
+         (choice (const :tag "Ascending" nil)
+                 (const :tag "Descending" t))))
+
 (defun docker-utils-columns-list-format (columns-spec)
   "Convert COLUMNS-SPEC, a list of plists, to a `tabulated-list-format' vector.
 
