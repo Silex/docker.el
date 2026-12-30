@@ -107,8 +107,8 @@ Its elements should be of the form (REGEX ARGS) where
 REGEX is a (string) regular expression and ARGS is a list of strings
 corresponding to arguments.
 
-Note that they are ignored unless `docker-container-exec-default-args' is
-also set."
+The ARGS of the first element whose REGEX matches the container name replace
+`docker-container-exec-default-args', which is used when none matches."
   :group 'docker-container
   :type '(repeat (list string (repeat string))))
 
