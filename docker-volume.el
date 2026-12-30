@@ -136,10 +136,12 @@ and the entry is fontified with the docker-face-dangling face."
 
 ;;;###autoload (autoload 'docker-volume-dired "docker-volume" nil t)
 (aio-defun docker-volume-dired (name)
-  "Enter `dired' in the volume named NAME."
+  "Enter `dired' as root in the volume named NAME, on the same host."
   (interactive (list (docker-volume-read-name)))
-  (let ((path (s-trim-right (aio-await (docker-run-docker-async "inspect" "-f" "\"{{ .Mountpoint }}\"" name)))))
-    (dired (format "/sudo::%s" path))))
+  ;; Read before the await, while the caller's `default-directory' applies.
+  (let* ((host (file-remote-p default-directory))
+         (path (s-trim-right (aio-await (docker-run-docker-async "inspect" "-f" "\"{{ .Mountpoint }}\"" name)))))
+    (dired (docker-utils-sudo-directory (concat host path)))))
 
 (defun docker-volume-dired-selection ()
   "Run `docker-volume-dired' on the volumes selection."
