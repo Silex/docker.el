@@ -24,7 +24,7 @@ jobs:
     container: silex/emacs:${{ matrix.emacs_version }}-ci-eask
     steps:
       - name: Check out repository code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Set package source
         if: ${{ matrix.melpa_version == 'stable' }}
         run: eask source delete melpa && eask source add melpa-stable
@@ -40,7 +40,7 @@ jobs:
     container: silex/emacs:31.1-ci-eask
     steps:
       - name: Check out repository code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
       - name: Install dependencies
         run: eask install-deps --dev && eask uninstall docker
       - name: Lint docstrings
