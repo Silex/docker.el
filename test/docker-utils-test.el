@@ -141,10 +141,7 @@
 (aio-defun docker-utils-test-refresh (entries)
   "Refresh the current list buffer with ENTRIES, a list of column vectors."
   (docker-utils-refresh-entries
-   (let ((promise (aio-promise))
-         (data (--map-indexed (list (number-to-string it-index) it) entries)))
-     (prog1 promise
-       (aio-resolve promise (lambda () data))))))
+   (docker-test-resolved (--map-indexed (list (number-to-string it-index) it) entries))))
 
 (defun docker-utils-test-widths (&rest entries)
   "Refresh the current list buffer with ENTRIES and return the column widths."

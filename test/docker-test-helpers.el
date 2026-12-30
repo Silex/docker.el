@@ -12,6 +12,12 @@
 (require 'tablist)
 (require 'tramp)
 
+(defun docker-test-resolved (value)
+  "Return a promise already resolved with VALUE."
+  (let ((promise (aio-promise)))
+    (aio-resolve promise (lambda () value))
+    promise))
+
 (defmacro docker-test-with-docker (reply calls &rest body)
   "Run BODY with `docker-run-docker-async' stubbed.
 
@@ -21,12 +27,9 @@ them."
   (declare (indent 2))
   `(cl-letf (((symbol-function 'docker-run-docker-async)
               (lambda (&rest args)
-                (let* ((flat (-flatten args))
-                       (output (funcall ,reply flat))
-                       (promise (aio-promise)))
+                (let ((flat (-flatten args)))
                   (push flat ,calls)
-                  (aio-resolve promise (lambda () output))
-                  promise))))
+                  (docker-test-resolved (funcall ,reply flat))))))
      ,@body))
 
 (defun docker-test-should-be-behind-hop (file hop name)

@@ -21,6 +21,10 @@
        ,@body)
      captured))
 
+(defun docker-container-test-inspect (&rest _)
+  "Stand in for `docker-run-docker-async' running \"docker inspect\"."
+  (docker-test-resolved "[{\"Config\":{\"WorkingDir\":\"/app\",\"Env\":[\"A=1\",\"B=2\"]}}]"))
+
 (ert-deftest docker-container-test-eshell-directory ()
   (let ((default-directory "/tmp/"))
     (should (equal (docker-container-test-capture-directory 'eshell
@@ -171,10 +175,7 @@
     (dolist (command '(docker-container-ghostel docker-container-ghostel-env))
       (let (captured)
         (cl-letf (((symbol-function 'docker-container-assert-tramp-docker) #'ignore)
-                  ((symbol-function 'docker-run-docker-async)
-                   (lambda (&rest _)
-                     (docker-container-test-resolved
-                      "[{\"Config\":{\"WorkingDir\":\"/app\",\"Env\":[\"A=1\"]}}]")))
+                  ((symbol-function 'docker-run-docker-async) #'docker-container-test-inspect)
                   ((symbol-function 'ghostel-create)
                    (lambda (_name display)
                      (setq captured (list display-buffer-overriding-action display)))))
@@ -206,12 +207,6 @@
         (funcall (car entry) "web"))
       (should asserted))))
 
-(defun docker-container-test-resolved (value)
-  "Return a promise already resolved with VALUE."
-  (let ((promise (aio-promise)))
-    (aio-resolve promise (lambda () value))
-    promise))
-
 (ert-deftest docker-container-test-env-entry-points-check-the-terminal-first ()
   (dolist (entry '((docker-container-vterm-env . "The vterm package is not installed")
                    (docker-container-eat-env . "The eat package is not installed")
@@ -222,8 +217,7 @@
                 ((symbol-function 'docker-run-docker-async)
                  (lambda (&rest _)
                    (setq inspected t)
-                   (docker-container-test-resolved
-                    "[{\"Config\":{\"WorkingDir\":\"/app\",\"Env\":[\"A=1\"]}}]"))))
+                   (docker-container-test-inspect))))
         (should (equal (cadr (should-error (aio-wait-for (funcall (car entry) "web"))))
                        (cdr entry)))
         (should-not inspected)))))
@@ -251,10 +245,7 @@
                                                    "* docker ghostel-env: /docker:web:/app *")))
       (let (captured)
         (cl-letf (((symbol-function 'docker-container-assert-tramp-docker) #'ignore)
-                  ((symbol-function 'docker-run-docker-async)
-                   (lambda (&rest _)
-                     (docker-container-test-resolved
-                      "[{\"Config\":{\"WorkingDir\":\"/app\",\"Env\":[\"A=1\"]}}]")))
+                  ((symbol-function 'docker-run-docker-async) #'docker-container-test-inspect)
                   ((symbol-function (nth 1 entry))
                    (lambda (&rest args) (setq captured (funcall (nth 2 entry) args)))))
           (aio-wait-for (funcall (car entry) "web")))
@@ -262,10 +253,7 @@
 
 (ert-deftest docker-container-test-env-context ()
   (let ((default-directory "/ssh:host:/srv/"))
-    (cl-letf (((symbol-function 'docker-run-docker-async)
-               (lambda (&rest _)
-                 (docker-container-test-resolved
-                  "[{\"Config\":{\"WorkingDir\":\"/app\",\"Env\":[\"A=1\",\"B=2\"]}}]"))))
+    (cl-letf (((symbol-function 'docker-run-docker-async) #'docker-container-test-inspect))
       (should (equal (aio-wait-for (docker-container--env-context "web"))
                      '("/ssh:host|docker:web:/app" "A=1" "B=2"))))))
 
@@ -274,7 +262,7 @@
         promise)
     (cl-letf (((symbol-function 'docker-run-docker-async)
                (lambda (&rest _)
-                 (docker-container-test-resolved
+                 (docker-test-resolved
                   "[{\"Config\":{\"WorkingDir\":\"/app\",\"Env\":[]}}]"))))
       ;; The caller's binding has ended by the time the await resumes.
       (let ((docker-container-tramp-user "root"))
@@ -290,10 +278,7 @@
       (with-temp-buffer
         (setq default-directory "/tmp/")
         (cl-letf (((symbol-function 'docker-container-assert-tramp-docker) #'ignore)
-                  ((symbol-function 'docker-run-docker-async)
-                   (lambda (&rest _)
-                     (docker-container-test-resolved
-                      "[{\"Config\":{\"WorkingDir\":\"/app\",\"Env\":[\"A=1\"]}}]")))
+                  ((symbol-function 'docker-run-docker-async) #'docker-container-test-inspect)
                   ((symbol-function (cdr entry))
                    (lambda (&rest args)
                      (setq captured default-directory)

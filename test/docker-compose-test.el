@@ -7,17 +7,12 @@
 ;;; Code:
 (require 'ert)
 (require 'docker-compose)
-
-(defun docker-compose-test-resolved (value)
-  "Return a promise already resolved with VALUE."
-  (let ((promise (aio-promise)))
-    (aio-resolve promise (lambda () value))
-    promise))
+(require 'docker-test-helpers (expand-file-name "docker-test-helpers" (file-name-directory (or load-file-name buffer-file-name))))
 
 (ert-deftest docker-compose-test-run-action-uses-the-given-services ()
   (let (ran prompted)
     (cl-letf (((symbol-function 'docker-compose-read-services-names)
-               (lambda () (setq prompted t) (docker-compose-test-resolved '("db"))))
+               (lambda () (setq prompted t) (docker-test-resolved '("db"))))
               ((symbol-function 'docker-compose-run-docker-compose-async-with-buffer)
                (lambda (&rest args) (setq ran args))))
       (aio-wait-for (docker-compose-run-action-for-services "up" '("-d") '("web"))))
@@ -27,7 +22,7 @@
 (ert-deftest docker-compose-test-run-action-reads-the-services-when-absent ()
   (let (ran)
     (cl-letf (((symbol-function 'docker-compose-read-services-names)
-               (lambda () (docker-compose-test-resolved '("db"))))
+               (lambda () (docker-test-resolved '("db"))))
               ((symbol-function 'docker-compose-run-docker-compose-async-with-buffer)
                (lambda (&rest args) (setq ran args))))
       (aio-wait-for (docker-compose-run-action-for-services "up" '("-d") nil)))
@@ -36,7 +31,7 @@
 (ert-deftest docker-compose-test-run-action-with-command-uses-the-given-service ()
   (let (ran prompted)
     (cl-letf (((symbol-function 'docker-compose-read-service-name)
-               (lambda () (setq prompted t) (docker-compose-test-resolved "db")))
+               (lambda () (setq prompted t) (docker-test-resolved "db")))
               ((symbol-function 'docker-compose-run-docker-compose-async-with-buffer)
                (lambda (&rest args) (setq ran args))))
       (aio-wait-for (docker-compose-run-action-with-command "run" nil "web" "ls")))
@@ -53,7 +48,7 @@
     (cl-letf (((symbol-function 'docker-compose-run-docker-compose-async)
                (lambda (&rest rest)
                  (setq args rest)
-                 (docker-compose-test-resolved "web\ndb\n"))))
+                 (docker-test-resolved "web\ndb\n"))))
       (should (equal (aio-wait-for (docker-compose-services)) '("web" "db"))))
     (should (equal args '("config" "--services")))))
 
@@ -68,7 +63,7 @@
     (cl-letf (((symbol-function 'docker-compose-run-docker-compose-async)
                (lambda (&rest rest)
                  (setq args rest)
-                 (docker-compose-test-resolved
+                 (docker-test-resolved
                   "[{\"Name\":\"web\",\"Status\":\"running(2)\",\"ConfigFiles\":\"/srv/web/compose.yml\"},{\"Name\":\"db\",\"Status\":\"exited(1)\",\"ConfigFiles\":\"/srv/db/a.yml,/srv/db/b.yml\"}]\n"))))
       (should (equal (aio-wait-for (docker-compose-project-entries "--all"))
                      '(("web" ["web" "running(2)" "/srv/web/compose.yml"])
@@ -78,7 +73,7 @@
 (ert-deftest docker-compose-test-project-entries-color-the-status ()
   (cl-letf (((symbol-function 'docker-compose-run-docker-compose-async)
              (lambda (&rest _)
-               (docker-compose-test-resolved
+               (docker-test-resolved
                 "[{\"Name\":\"web\",\"Status\":\"exited(1), running(1)\"},{\"Name\":\"db\",\"Status\":\"exited(2)\"},{\"Name\":\"api\",\"Status\":\"paused(1)\"}]\n"))))
     (should (equal (--map (get-text-property 0 'font-lock-face (aref (cadr it) 1))
                           (aio-wait-for (docker-compose-project-entries)))
@@ -86,7 +81,7 @@
 
 (ert-deftest docker-compose-test-project-entries-when-none ()
   (cl-letf (((symbol-function 'docker-compose-run-docker-compose-async)
-             (lambda (&rest _) (docker-compose-test-resolved "[]\n"))))
+             (lambda (&rest _) (docker-test-resolved "[]\n"))))
     (should-not (aio-wait-for (docker-compose-project-entries)))))
 
 (ert-deftest docker-compose-test-project-status ()
@@ -96,7 +91,7 @@
               ((symbol-function 'transient--redisplay) #'ignore)
               ((symbol-function 'docker-compose-run-docker-compose-async)
                (lambda (&rest _)
-                 (docker-compose-test-resolved
+                 (docker-test-resolved
                   "[{\"Name\":\"web\",\"Status\":\"running(2)\"},{\"Name\":\"api\",\"Status\":\"exited(1), running(1)\"},{\"Name\":\"db\",\"Status\":\"exited(1)\"}]"))))
       (aio-wait-for (docker-compose-project-update-status-async)))
     (should (equal (plist-get docker-status-strings :compose-projects) "Projects (3 total, 2 running)"))))
@@ -107,7 +102,7 @@
     (cl-letf (((symbol-function 'docker-compose-project-ls-arguments) (lambda () '("--all")))
               ((symbol-function 'transient--redisplay) #'ignore)
               ((symbol-function 'docker-compose-run-docker-compose-async)
-               (lambda (&rest _) (docker-compose-test-resolved "[{\"Name\":\"web\",\"Status\":\"running(2)\"}]"))))
+               (lambda (&rest _) (docker-test-resolved "[{\"Name\":\"web\",\"Status\":\"running(2)\"}]"))))
       (aio-wait-for (docker-compose-project-update-status-async)))
     (let ((status (plist-get docker-status-strings :compose-projects)))
       (should (eq (get-text-property (string-match "[0-9]+ running" status) 'face status)
@@ -126,7 +121,7 @@
         (cl-letf (((symbol-function 'docker-utils-get-marked-items-ids) (lambda () '("web" "db")))
                   ((symbol-function 'docker-compose-arguments) (lambda () '("--file a.yml" "--verbose")))
                   ((symbol-function 'docker-run-async)
-                   (lambda (&rest args) (push args ran) (docker-compose-test-resolved "")))
+                   (lambda (&rest args) (push args ran) (docker-test-resolved "")))
                   ((symbol-function 'tablist-revert) (lambda () (setq reverted-in (current-buffer)))))
           (aio-wait-for (docker-compose-run-action-for-projects "stop" '("-t 5"))))
         (should (eq reverted-in buffer))))
