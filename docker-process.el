@@ -147,39 +147,35 @@ Prefer `docker-run-async-with-buffer-interactive' or
   "Execute \"PROGRAM ARGS\" and display output in a non-interactive buffer."
   (apply #'docker-run-async-with-buffer program nil args))
 
+(defconst docker--terminal-backends
+  '((eat docker-run-async-with-buffer-eat eat-other-window)
+    (ghostel docker-run-async-with-buffer-ghostel ghostel-exec ghostel)
+    (vterm docker-run-async-with-buffer-vterm vterm-other-window)
+    (shell docker-run-async-with-buffer-shell))
+  "Terminal backends, in the order `auto' tries them.
+
+Each element is (BACKEND FUNCTION . PROBES).  FUNCTION runs a command in the
+backend, which is available when one of PROBES is defined or there is none.")
+
 (defun docker--terminal-backend-available-p (backend)
   "Return non-nil when BACKEND is available."
-  (pcase backend
-    ('eat (fboundp 'eat-other-window))
-    ('ghostel (or (fboundp 'ghostel-exec) (fboundp 'ghostel)))
-    ('vterm (fboundp 'vterm-other-window))
-    ('shell t)
-    (_ nil)))
+  (-let (((_ function . probes) (assq backend docker--terminal-backends)))
+    (and function (or (null probes) (-some #'fboundp probes)))))
 
 (defun docker--terminal-backend ()
   "Return the selected backend symbol."
-  (pcase docker-terminal-backend
-    ('auto (cond
-            ((docker--terminal-backend-available-p 'eat) 'eat)
-            ((docker--terminal-backend-available-p 'ghostel) 'ghostel)
-            ((docker--terminal-backend-available-p 'vterm) 'vterm)
-            (t 'shell)))
-    (_ docker-terminal-backend)))
+  (if (eq docker-terminal-backend 'auto)
+      (-first #'docker--terminal-backend-available-p (-map #'car docker--terminal-backends))
+    docker-terminal-backend))
 
 (defun docker-run-async-with-buffer-dispatch (backend program interactive &rest args)
   "Dispatch PROGRAM to BACKEND and display output in a new buffer."
-  (pcase backend
-    ('eat (if (docker--terminal-backend-available-p 'eat)
-              (apply #'docker-run-async-with-buffer-eat program interactive args)
-            (error "The eat package is not installed")))
-    ('ghostel (if (docker--terminal-backend-available-p 'ghostel)
-                  (apply #'docker-run-async-with-buffer-ghostel program interactive args)
-                (error "The ghostel package is not installed")))
-    ('vterm (if (docker--terminal-backend-available-p 'vterm)
-                (apply #'docker-run-async-with-buffer-vterm program interactive args)
-              (error "The vterm package is not installed")))
-    ('shell (apply #'docker-run-async-with-buffer-shell program interactive args))
-    (_ (error "Unsupported docker terminal backend: %s" backend))))
+  (let ((function (cadr (assq backend docker--terminal-backends))))
+    (unless function
+      (error "Unsupported docker terminal backend: %s" backend))
+    (unless (docker--terminal-backend-available-p backend)
+      (error "The %s package is not installed" backend))
+    (apply function program interactive args)))
 
 (defun docker-run-async-with-buffer-shell (program &optional interactive &rest args)
   "Execute \"PROGRAM ARGS\" and display output in a new buffer.
