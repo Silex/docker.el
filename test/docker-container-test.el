@@ -399,6 +399,18 @@
     (should (equal (get-text-property 0 'font-lock-face (aref (cadr entry) 1))
                    'docker-face-status-up))))
 
+(ert-deftest docker-container-test-list-without-a-status-column ()
+  (let ((docker-container-columns
+         '((:name "Names" :width nil :template "{{ json .Names }}" :sort nil :format nil)))
+        (docker-show-status t)
+        (docker-status-strings (list :containers ""))
+        calls)
+    (cl-letf (((symbol-function 'transient--redisplay) #'ignore))
+      (docker-test-with-docker (lambda (_) "[\"web\",\"web\"]\n") calls
+        (should (equal (aio-wait-for (docker-container-entries-propertized)) '(("web" ["web"]))))
+        (aio-wait-for (docker-container-update-status-async))))
+    (should (equal (plist-get docker-status-strings :containers) "Containers (1 total)"))))
+
 (ert-deftest docker-container-test-read-shell ()
   (let ((docker-container-shell-file-name "/bin/sh"))
     (should (equal (docker-container--read-shell) "/bin/sh"))
@@ -427,6 +439,15 @@
                  (lambda () (setq unmarked t))))
         (should-error (docker-container-mark-exited) :type 'user-error))
       (should-not unmarked))))
+
+(ert-deftest docker-container-test-mark-exited-needs-the-status-column ()
+  (let ((docker-container-columns '((:name "Names" :width nil :sort nil)))
+        (docker-container-default-sort-key '("Names" . nil)))
+    (with-temp-buffer
+      (docker-container-mode)
+      (setq tabulated-list-entries '(("web" ["web"])))
+      (tabulated-list-print)
+      (should-error (docker-container-mark-exited) :type 'user-error))))
 
 (ert-deftest docker-container-test-mark-exited-is-bound ()
   (should (eq (lookup-key docker-container-mode-map "e") 'docker-container-mark-exited)))

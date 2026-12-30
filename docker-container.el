@@ -142,33 +142,37 @@ ARGS are passed to \"docker container ls\"."
     (-map #'docker-container-propertize-entry entries)))
 
 (defun docker-container-status-index ()
-  "Return the index of the Status column in `docker-container-columns'."
+  "Return the index of the Status column in `docker-container-columns'.
+
+Return nil when it was removed from them."
   (--find-index (string-equal "Status" (plist-get it :name)) docker-container-columns))
 
 (defun docker-container-propertize-entry (entry)
-  "Propertize ENTRY."
-  (let* ((index (docker-container-status-index))
-         (data (cadr entry))
-         (status (aref data index)))
-    (aset data index (propertize status 'font-lock-face (docker-container-status-face status)))
-    entry))
+  "Propertize the status of ENTRY, when the Status column is listed."
+  (-when-let (index (docker-container-status-index))
+    (let* ((data (cadr entry))
+           (status (aref data index)))
+      (aset data index (propertize status 'font-lock-face (docker-container-status-face status)))))
+  entry)
 
 (aio-defun docker-container-update-status-async ()
   "Write the status to `docker-status-strings'."
   (docker-update-status :containers "Containers"
     (let* ((entries (aio-await (docker-container-entries-propertized (docker-container-ls-arguments))))
            (index (docker-container-status-index))
-           (statuses (--map (aref (cadr it) index) entries))
-           (faces (--map (get-text-property 0 'font-lock-face it) statuses))
-           (all (length faces))
-           (up (-count (-partial #'equal 'docker-face-status-up) faces))
-           (down (-count (-partial #'equal 'docker-face-status-down) faces))
-           (other (- all up down)))
-      (format "Containers (%s total, %s up, %s down, %s other)"
-              all
-              (propertize (number-to-string up) 'face 'docker-face-status-up)
-              (propertize (number-to-string down) 'face 'docker-face-status-down)
-              (propertize (number-to-string other) 'face 'docker-face-status-other)))))
+           (all (length entries)))
+      (if (not index)
+          (format "Containers (%s total)" all)
+        (let* ((statuses (--map (aref (cadr it) index) entries))
+               (faces (--map (get-text-property 0 'font-lock-face it) statuses))
+               (up (-count (-partial #'equal 'docker-face-status-up) faces))
+               (down (-count (-partial #'equal 'docker-face-status-down) faces))
+               (other (- all up down)))
+          (format "Containers (%s total, %s up, %s down, %s other)"
+                  all
+                  (propertize (number-to-string up) 'face 'docker-face-status-up)
+                  (propertize (number-to-string down) 'face 'docker-face-status-down)
+                  (propertize (number-to-string other) 'face 'docker-face-status-other)))))))
 
 (add-hook 'docker-open-hook #'docker-container-update-status-async)
 
@@ -638,7 +642,8 @@ and displayed once the command finishes."
   (interactive)
   (unless (derived-mode-p 'docker-container-mode)
     (user-error "Not in a docker containers buffer"))
-  (let ((index (docker-container-status-index)))
+  (let ((index (or (docker-container-status-index)
+                   (user-error "The containers list has no Status column"))))
     (docker-utils-mark-entries
      (lambda (_id columns)
        (eq (docker-container-status-face (aref columns index)) 'docker-face-status-down)))))
