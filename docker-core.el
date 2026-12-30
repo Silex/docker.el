@@ -49,6 +49,24 @@
           (const :tag "Local Only" local-only)
           (const :tag "Never" nil)))
 
+(defun docker-show-status-p ()
+  "Return non-nil when `docker-show-status' allows a status query from here."
+  (or (eq docker-show-status t)
+      (and (eq docker-show-status 'local-only) (not (file-remote-p default-directory)))))
+
+(defmacro docker-update-status (key label &rest body)
+  "Set KEY in `docker-status-strings' to LABEL, then to the value of BODY.
+
+BODY is only evaluated when `docker-show-status-p' is non-nil, and may use
+`aio-await'."
+  (declare (indent 2))
+  `(progn
+     (plist-put docker-status-strings ,key ,label)
+     (when (docker-show-status-p)
+       (let ((status (progn ,@body)))
+         (plist-put docker-status-strings ,key status)
+         (transient--redisplay)))))
+
 (defcustom docker-inspect-view-mode (if (fboundp 'json-mode) 'json-mode 'js-mode)
   "Major mode used in `docker inspect' buffers."
   :group 'docker

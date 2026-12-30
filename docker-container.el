@@ -169,24 +169,20 @@ When READ-SHELL-NAME is non-nil, read the shell name instead."
 
 (aio-defun docker-container-update-status-async ()
   "Write the status to `docker-status-strings'."
-  (plist-put docker-status-strings :containers "Containers")
-  (when (or (eq docker-show-status t) (and (eq docker-show-status 'local-only) (not (file-remote-p default-directory))))
+  (docker-update-status :containers "Containers"
     (let* ((entries (aio-await (docker-container-entries-propertized (docker-container-ls-arguments))))
-           (index (--find-index (string-equal "Status" (plist-get it :name)) docker-container-columns))
+           (index (docker-container-status-index))
            (statuses (--map (aref (cadr it) index) entries))
            (faces (--map (get-text-property 0 'font-lock-face it) statuses))
            (all (length faces))
            (up (-count (-partial #'equal 'docker-face-status-up) faces))
            (down (-count (-partial #'equal 'docker-face-status-down) faces))
            (other (- all up down)))
-      (plist-put docker-status-strings
-                 :containers
-                 (format "Containers (%s total, %s up, %s down, %s other)"
-                         all
-                         (propertize (number-to-string up) 'face 'docker-face-status-up)
-                         (propertize (number-to-string down) 'face 'docker-face-status-down)
-                         (propertize (number-to-string other) 'face 'docker-face-status-other)))
-      (transient--redisplay))))
+      (format "Containers (%s total, %s up, %s down, %s other)"
+              all
+              (propertize (number-to-string up) 'face 'docker-face-status-up)
+              (propertize (number-to-string down) 'face 'docker-face-status-down)
+              (propertize (number-to-string other) 'face 'docker-face-status-other)))))
 
 (add-hook 'docker-open-hook #'docker-container-update-status-async)
 

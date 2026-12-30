@@ -114,16 +114,12 @@ and the entry is fontified with the docker-face-dangling face."
 
 (aio-defun docker-network-update-status-async ()
   "Write the status to `docker-status-strings'."
-  (plist-put docker-status-strings :networks "Networks")
-  (when (or (eq docker-show-status t) (and (eq docker-show-status 'local-only) (not (file-remote-p default-directory))))
+  (docker-update-status :networks "Networks"
     (let* ((entries (aio-await (docker-network-entries-propertized (docker-network-ls-arguments))))
            (dangling (--filter (docker-network-dangling-p (car it)) entries)))
-      (plist-put docker-status-strings
-                 :networks
-                 (format "Networks (%s total, %s dangling)"
-                         (number-to-string (length entries))
-                         (propertize (number-to-string (length dangling)) 'face 'docker-face-dangling)))
-      (transient--redisplay))))
+      (format "Networks (%s total, %s dangling)"
+              (number-to-string (length entries))
+              (propertize (number-to-string (length dangling)) 'face 'docker-face-dangling)))))
 
 (add-hook 'docker-open-hook #'docker-network-update-status-async)
 

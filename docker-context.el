@@ -118,13 +118,9 @@ and the entry is fontified with the docker-face-active face."
 
 (aio-defun docker-context-update-status-async ()
   "Write the status to `docker-status-strings'."
-  (plist-put docker-status-strings :contexts "Contexts")
-  (when (or (eq docker-show-status t) (and (eq docker-show-status 'local-only) (not (file-remote-p default-directory))))
+  (docker-update-status :contexts "Contexts"
     (let* ((entries (aio-await (docker-context-entries-propertized (docker-context-ls-arguments)))))
-      (plist-put docker-status-strings
-                 :contexts
-                 (format "Contexts (%s total)" (number-to-string (length entries))))
-      (transient--redisplay))))
+      (format "Contexts (%s total)" (number-to-string (length entries))))))
 
 (add-hook 'docker-open-hook #'docker-context-update-status-async)
 

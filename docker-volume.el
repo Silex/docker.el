@@ -112,16 +112,12 @@ and the entry is fontified with the docker-face-dangling face."
 
 (aio-defun docker-volume-update-status-async ()
   "Write the status to `docker-status-strings'."
-  (plist-put docker-status-strings :volumes "Volumes")
-  (when (or (eq docker-show-status t) (and (eq docker-show-status 'local-only) (not (file-remote-p default-directory))))
+  (docker-update-status :volumes "Volumes"
     (let* ((entries (aio-await (docker-volume-entries-propertized (docker-volume-ls-arguments))))
            (dangling (--filter (docker-volume-dangling-p (car it)) entries)))
-      (plist-put docker-status-strings
-                 :volumes
-                 (format "Volumes (%s total, %s dangling)"
-                         (number-to-string (length entries))
-                         (propertize (number-to-string (length dangling)) 'face 'docker-face-dangling)))
-      (transient--redisplay))))
+      (format "Volumes (%s total, %s dangling)"
+              (number-to-string (length entries))
+              (propertize (number-to-string (length dangling)) 'face 'docker-face-dangling)))))
 
 (add-hook 'docker-open-hook #'docker-volume-update-status-async)
 

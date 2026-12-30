@@ -202,16 +202,12 @@ and the entry is fontified with the docker-face-dangling face."
 
 (aio-defun docker-image-update-status-async ()
   "Write the status to `docker-status-strings'."
-  (plist-put docker-status-strings :images "Images")
-  (when (or (eq docker-show-status t) (and (eq docker-show-status 'local-only) (not (file-remote-p default-directory))))
+  (docker-update-status :images "Images"
     (let* ((entries (aio-await (docker-image-entries-propertized (docker-image-ls-arguments))))
            (dangling (--filter (docker-image-dangling-p (car it)) entries)))
-      (plist-put docker-status-strings
-                 :images
-                 (format "Images (%s total, %s dangling)"
-                         (number-to-string (length entries))
-                         (propertize (number-to-string (length dangling)) 'face 'docker-face-dangling)))
-      (transient--redisplay))))
+      (format "Images (%s total, %s dangling)"
+              (number-to-string (length entries))
+              (propertize (number-to-string (length dangling)) 'face 'docker-face-dangling)))))
 
 (add-hook 'docker-open-hook #'docker-image-update-status-async)
 

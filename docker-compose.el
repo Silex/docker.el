@@ -416,17 +416,13 @@ ARGS are passed to \"docker compose ls\"."
 
 (aio-defun docker-compose-project-update-status-async ()
   "Write the status to `docker-status-strings'."
-  (plist-put docker-status-strings :compose-projects "Projects")
-  (when (or (eq docker-show-status t) (and (eq docker-show-status 'local-only) (not (file-remote-p default-directory))))
+  (docker-update-status :compose-projects "Projects"
     (let* ((entries (aio-await (docker-compose-project-entries (docker-compose-project-ls-arguments))))
            (running (--count (eq (docker-compose-project-status-face (aref (cadr it) 1)) 'docker-face-status-up)
                              entries)))
-      (plist-put docker-status-strings
-                 :compose-projects
-                 (format "Projects (%s total, %s running)"
-                         (length entries)
-                         (propertize (number-to-string running) 'face 'docker-face-status-up)))
-      (transient--redisplay))))
+      (format "Projects (%s total, %s running)"
+              (length entries)
+              (propertize (number-to-string running) 'face 'docker-face-status-up)))))
 
 (add-hook 'docker-open-hook #'docker-compose-project-update-status-async)
 
