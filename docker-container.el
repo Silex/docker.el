@@ -415,11 +415,18 @@ When READ-SHELL is not nil, ask the user for the shell."
                    (transient-args transient-current-command)))
       docker-container-tramp-user))
 
-(defmacro docker-container--with-transient-user (&rest body)
-  "Evaluate BODY with `docker-container-tramp-user' set by the current transient."
+(defmacro docker-container--each-selected (&rest body)
+  "Evaluate BODY for each selected container, with `it' bound to its name.
+
+`docker-container-tramp-user' is the one the current transient sets."
   (declare (indent 0) (debug t))
-  `(let ((docker-container-tramp-user (docker-container--transient-user)))
-     ,@body))
+  `(progn
+     (docker-utils-ensure-items)
+     (let ((docker-container-tramp-user (docker-container--transient-user)))
+       (--each (docker-utils-get-marked-items-ids)
+         ;; BODY may make a new buffer current, and the next container's
+         ;; directory is built on top of the current buffer's.
+         (save-current-buffer ,@body)))))
 
 (defun docker-container-cp-from-selection (container-path host-path)
   "Run \"docker cp\" from CONTAINER-PATH to HOST-PATH for selected container."
@@ -438,32 +445,20 @@ When READ-SHELL is not nil, ask the user for the shell."
 (defun docker-container-eshell-selection ()
   "Run `docker-container-eshell' on the containers selection."
   (interactive)
-  (docker-utils-ensure-items)
-  (docker-container--with-transient-user
-    (--each (docker-utils-get-marked-items-ids)
-      ;; Each terminal becomes the current buffer, and the next container's
-      ;; directory is built on top of the current buffer's.
-      (save-current-buffer (docker-container-eshell it)))))
+  (docker-container--each-selected
+    (docker-container-eshell it)))
 
 (defun docker-container-find-directory-selection (path)
   "Run `docker-container-find-directory' for PATH on the containers selection."
   (interactive "sPath: ")
-  (docker-utils-ensure-items)
-  (docker-container--with-transient-user
-    (--each (docker-utils-get-marked-items-ids)
-      ;; Opening makes the new buffer current, and the next container's path is
-      ;; built on top of the current buffer's directory.
-      (save-current-buffer (docker-container-find-directory it path)))))
+  (docker-container--each-selected
+    (docker-container-find-directory it path)))
 
 (defun docker-container-find-file-selection (path)
   "Run `docker-container-find-file' for PATH on the containers selection."
   (interactive "sPath: ")
-  (docker-utils-ensure-items)
-  (docker-container--with-transient-user
-    (--each (docker-utils-get-marked-items-ids)
-      ;; Opening makes the new buffer current, and the next container's path is
-      ;; built on top of the current buffer's directory.
-      (save-current-buffer (docker-container-find-file it path)))))
+  (docker-container--each-selected
+    (docker-container-find-file it path)))
 
 (aio-defun docker-container-rename-selection ()
   "Rename containers."
@@ -476,40 +471,28 @@ When READ-SHELL is not nil, ask the user for the shell."
 (defun docker-container-shell-selection (prefix)
   "Run `docker-container-shell' on the containers selection forwarding PREFIX."
   (interactive "P")
-  (docker-utils-ensure-items)
-  (docker-container--with-transient-user
-    (--each (docker-utils-get-marked-items-ids)
-      ;; Each terminal becomes the current buffer, and the next container's
-      ;; directory is built on top of the current buffer's.
-      (save-current-buffer (docker-container-shell it prefix)))))
+  (docker-container--each-selected
+    (docker-container-shell it prefix)))
 
 (defun docker-container-shell-env-selection (prefix)
   "Run `docker-container-shell-env' on the containers selection forwarding PREFIX."
   (interactive "P")
-  (docker-utils-ensure-items)
-  (docker-container--with-transient-user
-    (--each (docker-utils-get-marked-items-ids)
-      (with-suppressed-warnings ((obsolete docker-container-shell-env))
-        (docker-container-shell-env it prefix)))))
+  (docker-container--each-selected
+    (with-suppressed-warnings ((obsolete docker-container-shell-env))
+      (docker-container-shell-env it prefix))))
 
 (defun docker-container-vterm-selection ()
   "Run `docker-container-vterm' on the containers selection."
   (interactive)
-  (docker-utils-ensure-items)
-  (docker-container--with-transient-user
-    (--each (docker-utils-get-marked-items-ids)
-      ;; Each terminal becomes the current buffer, and the next container's
-      ;; directory is built on top of the current buffer's.
-      (save-current-buffer (docker-container-vterm it)))))
+  (docker-container--each-selected
+    (docker-container-vterm it)))
 
 (defun docker-container-vterm-env-selection ()
   "Run `docker-container-vterm-env' on the containers selection."
   (interactive)
-  (docker-utils-ensure-items)
-  (docker-container--with-transient-user
-    (--each (docker-utils-get-marked-items-ids)
-      (with-suppressed-warnings ((obsolete docker-container-vterm-env))
-        (docker-container-vterm-env it)))))
+  (docker-container--each-selected
+    (with-suppressed-warnings ((obsolete docker-container-vterm-env))
+      (docker-container-vterm-env it))))
 
 ;;;###autoload (autoload 'docker-container-shell-command "docker-container" nil t)
 (defun docker-container-shell-command (container)
@@ -536,48 +519,34 @@ and is run as typed."
 (defun docker-container-shell-command-selection ()
   "Run `docker exec' on the containers selection."
   (interactive)
-  (docker-utils-ensure-items)
-  (docker-container--with-transient-user
-    (--each (docker-utils-get-marked-items-ids)
-      (docker-container-shell-command it))))
+  (docker-container--each-selected
+    (docker-container-shell-command it)))
 
 (defun docker-container-eat-selection ()
   "Run `docker-container-eat' on the containers selection."
   (interactive)
-  (docker-utils-ensure-items)
-  (docker-container--with-transient-user
-    (--each (docker-utils-get-marked-items-ids)
-      ;; Each terminal becomes the current buffer, and the next container's
-      ;; directory is built on top of the current buffer's.
-      (save-current-buffer (docker-container-eat it)))))
+  (docker-container--each-selected
+    (docker-container-eat it)))
 
 (defun docker-container-eat-env-selection ()
   "Run `docker-container-eat-env' on the containers selection."
   (interactive)
-  (docker-utils-ensure-items)
-  (docker-container--with-transient-user
-    (--each (docker-utils-get-marked-items-ids)
-      (with-suppressed-warnings ((obsolete docker-container-eat-env))
-        (docker-container-eat-env it)))))
+  (docker-container--each-selected
+    (with-suppressed-warnings ((obsolete docker-container-eat-env))
+      (docker-container-eat-env it))))
 
 (defun docker-container-ghostel-selection ()
   "Run `docker-container-ghostel' on the containers selection."
   (interactive)
-  (docker-utils-ensure-items)
-  (docker-container--with-transient-user
-    (--each (docker-utils-get-marked-items-ids)
-      ;; Each terminal becomes the current buffer, and the next container's
-      ;; directory is built on top of the current buffer's.
-      (save-current-buffer (docker-container-ghostel it)))))
+  (docker-container--each-selected
+    (docker-container-ghostel it)))
 
 (defun docker-container-ghostel-env-selection ()
   "Run `docker-container-ghostel-env' on the containers selection."
   (interactive)
-  (docker-utils-ensure-items)
-  (docker-container--with-transient-user
-    (--each (docker-utils-get-marked-items-ids)
-      (with-suppressed-warnings ((obsolete docker-container-ghostel-env))
-        (docker-container-ghostel-env it)))))
+  (docker-container--each-selected
+    (with-suppressed-warnings ((obsolete docker-container-ghostel-env))
+      (docker-container-ghostel-env it))))
 
 (dolist (command '(docker-container-shell-env docker-container-vterm-env
                    docker-container-eat-env docker-container-ghostel-env))
